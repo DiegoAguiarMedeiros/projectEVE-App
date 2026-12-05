@@ -193,6 +193,20 @@
     },
     "empty": "No transactions found!",
     "all_loaded": "All transactions loaded",
+    "entries": {
+      "section_title": "Dates and amounts",
+      "total": "Total",
+      "add_another": "Add another date and amount",
+      "add_button": "Add amount/date",
+      "add_title": "New entry",
+      "edit_title": "Edit entry",
+      "quick_add_tooltip": "Add date and amount",
+      "note_label": "Note (optional)",
+      "note_placeholder": "Ex: Ride to work, airport...",
+      "count": "{{count}} entries",
+      "paid_ratio": "{{paid}}/{{total}} paid",
+      "partial": "Partial"
+    },
     "headers": {
       "description": "Description",
       "type": "Type",

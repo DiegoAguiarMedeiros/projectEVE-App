@@ -93,6 +93,15 @@ export type TransactionsType = "Credit" | "Debit";
 
 export const allTransactionsType: TransactionsType[] = ["Credit", "Debit"];
 
+export interface TransactionEntry {
+  id?: string;
+  transactionId?: string;
+  amount: number | string;
+  date: string;
+  note?: string;
+  status?: TransactionsStatus;
+}
+
 export interface Transactions {
   id: string;
   creditCardId?: string;
@@ -107,6 +116,7 @@ export interface Transactions {
   type: TransactionsType;
   status: TransactionsStatus;
   isTranslatable?: boolean;
+  entries?: TransactionEntry[];
 }
 
 export interface TransactionsPost extends Omit<Transactions, "id"> {}

@@ -196,6 +196,20 @@
     },
     "empty": "Nenhuma transação cadastrada!",
     "all_loaded": "Todas as transações foram carregadas",
+    "entries": {
+      "section_title": "Datas e valores",
+      "total": "Total",
+      "add_another": "Adicionar outra data e valor",
+      "add_button": "Adicionar valor/data",
+      "add_title": "Novo lançamento",
+      "edit_title": "Editar lançamento",
+      "quick_add_tooltip": "Adicionar data e valor",
+      "note_label": "Observação (opcional)",
+      "note_placeholder": "Ex: Ida ao trabalho, aeroporto...",
+      "count": "{{count}} lançamentos",
+      "paid_ratio": "{{paid}}/{{total}} pagos",
+      "partial": "Parcial"
+    },
     "headers": {
       "description": "Descrição",
       "type": "Tipo",

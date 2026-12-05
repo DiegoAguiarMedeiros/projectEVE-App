@@ -22,6 +22,7 @@ import {
   Transactions,
   TransactionsStatus,
 } from 'src/types';
+import { fCurrency } from 'src/utils/format';
 
 export interface TransactionFormModalProps {
   visible: boolean;
@@ -31,6 +32,24 @@ export interface TransactionFormModalProps {
   referenceYear?: number;
   referenceMonth?: number;
   data?: Transactions | null;
+}
+
+type EntryDraft = {
+  id?: string;
+  amount: string;
+  date: Date;
+  note: string;
+  status: TransactionsStatus;
+};
+
+function parseDateValue(value?: string | null): Date {
+  if (!value) return new Date();
+  const match = String(value).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  const d = dayjs(value);
+  return d.isValid() ? new Date(d.year(), d.month(), d.date()) : new Date();
 }
 
 export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
@@ -51,8 +70,9 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   const creditCards = useMemo(() => creditCardsData?.data ?? [], [creditCardsData?.data]);
 
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [entries, setEntries] = useState<EntryDraft[]>([
+    { amount: '', date: new Date(), note: '', status: 'transaction.status.pending' },
+  ]);
   const [status, setStatus] = useState<TransactionsStatus>(
     'transaction.status.pending'
   );
@@ -66,21 +86,25 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   useEffect(() => {
     if (visible) {
       setDescription(data?.description ?? '');
-      setAmount(data?.amount ? String(data.amount) : '');
-      if (data?.date) {
-        const match = String(data.date).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (match) {
-          setSelectedDate(
-            new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-          );
-        } else {
-          const d = dayjs(data.date);
-          setSelectedDate(
-            d.isValid() ? new Date(d.year(), d.month(), d.date()) : new Date()
-          );
-        }
+      if (data?.entries && data.entries.length > 0) {
+        setEntries(
+          data.entries.map((entry) => ({
+            id: entry.id,
+            amount: String(entry.amount ?? ''),
+            date: parseDateValue(entry.date),
+            note: entry.note ?? '',
+            status: entry.status ?? data.status ?? 'transaction.status.pending',
+          }))
+        );
       } else {
-        setSelectedDate(new Date());
+        setEntries([
+          {
+            amount: data?.amount ? String(data.amount) : '',
+            date: parseDateValue(data?.date),
+            note: '',
+            status: data?.status ?? 'transaction.status.pending',
+          },
+        ]);
       }
       setStatus(data?.status ?? 'transaction.status.pending');
       setPaymentMethod(
@@ -109,6 +133,41 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     return true;
   });
 
+  const totalAmount = useMemo(
+    () =>
+      entries.reduce((sum, item) => {
+        const val = Number(item.amount);
+        return sum + (Number.isNaN(val) ? 0 : val);
+      }, 0),
+    [entries]
+  );
+
+  const handleAddEntry = () => {
+    setEntries((prev) => [
+      ...prev,
+      {
+        amount: '',
+        date: new Date(),
+        note: '',
+        status: 'transaction.status.pending',
+      },
+    ]);
+  };
+
+  const handleRemoveEntry = (idx: number) => {
+    setEntries((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+  };
+
+  const handleUpdateEntry = <K extends keyof EntryDraft>(
+    idx: number,
+    field: K,
+    value: EntryDraft[K]
+  ) => {
+    setEntries((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, [field]: value } : item))
+    );
+  };
+
   const handleSubmit = async () => {
     if (!description.trim()) {
       setErrDesc(t('envelope.validation.description_required'));
@@ -116,22 +175,38 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     }
     setErrDesc(null);
 
-    if (!amount.trim() || Number.isNaN(Number(amount)) || Number(amount) <= 0) {
-      setErrAmount(t('envelope.validation.amount_required'));
-      return;
+    for (const entry of entries) {
+      const val = Number(entry.amount);
+      if (!entry.amount.trim() || Number.isNaN(val) || val <= 0) {
+        setErrAmount(t('envelope.validation.amount_required'));
+        return;
+      }
     }
     setErrAmount(null);
 
     const isCredit =
       paymentMethod === 'envelope.transaction.payment_method.CreditCard';
-    const isoDate = dayjs(selectedDate).format('YYYY-MM-DD');
+
+    const formattedEntries = entries.map((entry) => ({
+      id: entry.id,
+      amount: Number(entry.amount),
+      date: dayjs(entry.date).format('YYYY-MM-DD'),
+      note: entry.note.trim() || undefined,
+      status: data && entries.length === 1 ? status : entry.status,
+    }));
+
+    const latestDate = entries.reduce<Date>(
+      (latest, curr) => (curr.date.getTime() > latest.getTime() ? curr.date : latest),
+      entries[0].date
+    );
+    const isoDate = dayjs(latestDate).format('YYYY-MM-DD');
 
     try {
       if (data) {
         await updateMutation.mutateAsync({
           id: data.id,
-          description,
-          amount,
+          description: description.trim(),
+          amount: String(totalAmount),
           status,
           envelopeId,
           paymentMethod,
@@ -141,11 +216,12 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           referenceMonth: data.referenceMonth ?? referenceMonth,
           type: data.type ?? 'Debit',
           isTranslatable: data.isTranslatable,
+          entries: formattedEntries,
         });
       } else {
         await createMutation.mutateAsync({
-          description,
-          amount,
+          description: description.trim(),
+          amount: String(totalAmount),
           status: 'transaction.status.pending',
           envelopeId,
           paymentMethod,
@@ -154,6 +230,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           referenceYear,
           referenceMonth,
           type: 'Debit',
+          entries: formattedEntries,
         });
       }
       onClose();
@@ -176,16 +253,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   const isReallocation =
     data?.paymentMethod === 'envelope.transaction.payment_method.Reallocation';
 
-  const numericAmount = Number(amount);
   const isDebit = !data || data.type === 'Debit';
   const wasCompleted = data?.status === 'transaction.status.completed';
   const neededAmount = wasCompleted
-    ? numericAmount - Number(data.amount)
-    : numericAmount;
+    ? totalAmount - Number(data.amount)
+    : totalAmount;
   const exceedsBalance =
     isDebit &&
     envelopeBalance !== undefined &&
-    !Number.isNaN(numericAmount) &&
+    !Number.isNaN(totalAmount) &&
     neededAmount > 0 &&
     neededAmount > envelopeBalance;
 
@@ -208,14 +284,93 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         onChangeText={setDescription}
         error={errDesc}
       />
-      <CurrencyInput
-        testID="transaction-amount-input"
-        label={t('envelope.transaction.amount')}
-        value={amount}
-        onChange={setAmount}
-        error={!!errAmount}
-        helperText={errAmount}
-      />
+
+      <View style={styles.entriesHeader}>
+        <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginBottom: 0 }]}>
+          {t('transaction.entries.section_title', { defaultValue: 'Datas e valores' })}
+        </Text>
+        {entries.length > 1 && (
+          <Text style={[styles.totalText, { color: colors.primary.main }]}>
+            {t('transaction.entries.total', { defaultValue: 'Total' })}: {fCurrency(totalAmount)}
+          </Text>
+        )}
+      </View>
+
+      {entries.map((entry, idx) => (
+        <View
+          key={entry.id ?? idx}
+          style={[
+            styles.entryCard,
+            entries.length > 1 && {
+              backgroundColor: colors.background.neutral,
+              borderColor: colors.border,
+              borderWidth: 1,
+              padding: 10,
+              borderRadius: 10,
+              marginBottom: 10,
+            },
+          ]}
+        >
+          {entries.length > 1 && (
+            <View style={styles.entryCardTop}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text.secondary }}>
+                #{idx + 1}
+              </Text>
+              <TouchableOpacity onPress={() => handleRemoveEntry(idx)}>
+                <MaterialIcons name="delete-outline" size={18} color={colors.error.main} />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <CurrencyInput
+            testID={idx === 0 ? 'transaction-amount-input' : `transaction-amount-input-${idx}`}
+            label={t('envelope.transaction.amount')}
+            value={entry.amount}
+            onChange={(val) => handleUpdateEntry(idx, 'amount', val)}
+            error={!!errAmount && (!entry.amount.trim() || Number(entry.amount) <= 0)}
+            helperText={
+              !!errAmount && (!entry.amount.trim() || Number(entry.amount) <= 0)
+                ? errAmount
+                : null
+            }
+          />
+
+          <DatePickerField
+            label={t('envelope.transaction.date')}
+            value={entry.date}
+            onChange={(d) => handleUpdateEntry(idx, 'date', d)}
+          />
+
+          {entries.length > 1 && (
+            <FormInput
+              label={t('transaction.entries.note_label', {
+                defaultValue: 'Observação (opcional)',
+              })}
+              placeholder={t('transaction.entries.note_placeholder', {
+                defaultValue: 'Ex: Ida ao trabalho, aeroporto...',
+              })}
+              value={entry.note}
+              onChangeText={(txt) => handleUpdateEntry(idx, 'note', txt)}
+            />
+          )}
+        </View>
+      ))}
+
+      <TouchableOpacity
+        onPress={handleAddEntry}
+        style={[
+          styles.addEntryBtn,
+          { borderColor: colors.primary.main },
+        ]}
+      >
+        <MaterialIcons name="add" size={18} color={colors.primary.main} />
+        <Text style={[styles.addEntryBtnText, { color: colors.primary.main }]}>
+          {t('transaction.entries.add_another', {
+            defaultValue: 'Adicionar outra data e valor',
+          })}
+        </Text>
+      </TouchableOpacity>
+
       {exceedsBalance && (
         <View
           testID="transaction-exceeds-balance-warning"
@@ -240,11 +395,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           </Text>
         </View>
       )}
-      <DatePickerField
-        label={t('envelope.transaction.date')}
-        value={selectedDate}
-        onChange={setSelectedDate}
-      />
 
       <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
         {t('envelope.transaction.payment_method_label')}
@@ -321,7 +471,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           </View>
         )}
 
-      {data && (
+      {data && entries.length === 1 && (
         <View
           style={[
             styles.statusToggleRow,
@@ -366,6 +516,40 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  entriesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  totalText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  entryCard: {
+    marginBottom: 4,
+  },
+  entryCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  addEntryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  addEntryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   warningBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',

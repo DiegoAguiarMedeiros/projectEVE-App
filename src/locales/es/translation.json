@@ -195,6 +195,20 @@
     },
     "empty": "¡No se encontraron transacciones!",
     "all_loaded": "Todas las transacciones cargadas",
+    "entries": {
+      "section_title": "Fechas y montos",
+      "total": "Total",
+      "add_another": "Agregar otra fecha y monto",
+      "add_button": "Agregar monto/fecha",
+      "add_title": "Nuevo registro",
+      "edit_title": "Editar registro",
+      "quick_add_tooltip": "Agregar fecha y monto",
+      "note_label": "Nota (opcional)",
+      "note_placeholder": "Ej: Viaje al trabajo, aeropuerto...",
+      "count": "{{count}} registros",
+      "paid_ratio": "{{paid}}/{{total}} pagados",
+      "partial": "Parcial"
+    },
     "headers": {
       "description": "Descripción",
       "type": "Tipo",

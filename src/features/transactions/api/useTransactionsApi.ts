@@ -143,3 +143,106 @@ export function useDeleteTransactions() {
     },
   });
 }
+
+export function useAddTransactionEntry() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  return useMutation({
+    mutationFn: (payload: {
+      transactionId: string;
+      amount: number | string;
+      date: string;
+      note?: string;
+      status?: string;
+    }) => apiService.addTransactionEntry(payload),
+    onSuccess: () => {
+      showToast(t('notifications.transactions.created'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'errors.unexpected';
+      showToast(t(msg), 'error');
+    },
+  });
+}
+
+export function useUpdateTransactionEntry() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  return useMutation({
+    mutationFn: (payload: {
+      transactionId: string;
+      entryId: string;
+      amount?: number | string;
+      date?: string;
+      note?: string;
+      status?: string;
+    }) => apiService.updateTransactionEntry(payload),
+    onSuccess: () => {
+      showToast(t('notifications.transactions.updated'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'errors.unexpected';
+      showToast(t(msg), 'error');
+    },
+  });
+}
+
+export function useUpdateTransactionEntryStatus() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  return useMutation({
+    mutationFn: (payload: {
+      transactionId: string;
+      entryId: string;
+      status: string;
+    }) => apiService.updateTransactionEntryStatus(payload),
+    onSuccess: () => {
+      showToast(t('notifications.transactions.updated'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+      queryClient.invalidateQueries({ queryKey: ['debts'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'errors.unexpected';
+      showToast(t(msg), 'error');
+    },
+  });
+}
+
+export function useDeleteTransactionEntry() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  return useMutation({
+    mutationFn: (payload: { transactionId: string; entryId: string }) =>
+      apiService.deleteTransactionEntry(payload),
+    onSuccess: () => {
+      showToast(t('notifications.transactions.deleted'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'errors.unexpected';
+      showToast(t(msg), 'error');
+    },
+  });
+}

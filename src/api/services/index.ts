@@ -136,6 +136,50 @@ export const deleteAllTransactionsByEnvelope = (
   month: number
 ) => api.delete(`/transactions/envelope/${year}/${month}/${envelopeId}`);
 
+export const addTransactionEntry = (payload: {
+  transactionId: string;
+  amount: number | string;
+  date: string;
+  note?: string;
+  status?: string;
+}) =>
+  api.post(`/transactions/${payload.transactionId}/entries`, {
+    amount: Number(payload.amount),
+    date: payload.date,
+    note: payload.note,
+    status: payload.status,
+  });
+
+export const updateTransactionEntry = (payload: {
+  transactionId: string;
+  entryId: string;
+  amount?: number | string;
+  date?: string;
+  note?: string;
+  status?: string;
+}) =>
+  api.put(`/transactions/${payload.transactionId}/entries/${payload.entryId}`, {
+    amount: payload.amount !== undefined ? Number(payload.amount) : undefined,
+    date: payload.date,
+    note: payload.note,
+    status: payload.status,
+  });
+
+export const updateTransactionEntryStatus = (payload: {
+  transactionId: string;
+  entryId: string;
+  status: string;
+}) =>
+  api.patch(
+    `/transactions/${payload.transactionId}/entries/${payload.entryId}/change-status`,
+    { status: payload.status }
+  );
+
+export const deleteTransactionEntry = (payload: {
+  transactionId: string;
+  entryId: string;
+}) => api.delete(`/transactions/${payload.transactionId}/entries/${payload.entryId}`);
+
 // ─── Incomes Service ──────────────────────────────────────────────────────────
 
 export const listIncomes = (params?: GetAllParams) =>
