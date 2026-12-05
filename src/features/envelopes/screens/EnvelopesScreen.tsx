@@ -17,16 +17,15 @@ import { useListEnvelopesWithAmount } from 'src/features/envelopes/api/useEnvelo
 import {
   useListTransactionsByEnvelope,
   useUpdateStatusTransactions,
-  useUpdateTransactionEntryStatus,
 } from 'src/features/transactions/api/useTransactionsApi';
 import { RealEnvelopeCard } from 'src/features/envelopes/components/molecules/RealEnvelopeCard';
 import { TransactionsListSkeleton } from 'src/features/transactions/components/molecules/TransactionsListSkeleton';
 import { TransactionFormModal } from 'src/features/transactions/components/organisms/TransactionFormModal';
-import { QuickEntryFormModal } from 'src/features/transactions/components/organisms/QuickEntryFormModal';
+import { TransactionEntriesModal } from 'src/features/transactions/components/organisms/TransactionEntriesModal';
 import { groupTransactionsByDate } from 'src/features/transactions/utils/groupTransactionsByDate';
 import { ItemRow } from 'src/shared/ui';
 import { TransactionEntry, Transactions } from 'src/types';
-import { fCurrency } from 'src/utils/format';
+import { fCurrency, hexWithAlpha } from 'src/utils/format';
 import dayjs from 'dayjs';
 
 const CARD_GAP = 14;
@@ -56,11 +55,7 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
 
   const [addTxOpen, setAddTxOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transactions | null>(null);
-  const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
-  const [quickEntryTx, setQuickEntryTx] = useState<{
-    tx: Transactions;
-    entry: TransactionEntry | null;
-  } | null>(null);
+  const [selectedModalTxId, setSelectedModalTxId] = useState<string | null>(null);
   const [fabExpanded, setFabExpanded] = useState(false);
 
   useEffect(() => {
@@ -121,7 +116,13 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
   });
 
   const updateStatusMutation = useUpdateStatusTransactions();
-  const updateEntryStatusMutation = useUpdateTransactionEntryStatus();
+
+  const selectedModalTx = useMemo(
+    () =>
+      (transactionsData?.data ?? []).find((tx) => tx.id === selectedModalTxId) ??
+      null,
+    [transactionsData?.data, selectedModalTxId]
+  );
 
   const getTranslatedDescription = (desc: string, isTranslatable?: boolean) => {
     if (!isTranslatable) return desc;
@@ -293,87 +294,42 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                   ).length;
                   const isPartiallyPaid =
                     entryCount > 1 && paidCount > 0 && paidCount < entryCount;
-                  const isExpanded = expandedTxId === tx.id;
                   const translatedDesc = getTranslatedDescription(
                     tx.description,
                     tx.isTranslatable
                   );
 
                   return (
-                    <View key={tx.id}>
-                      <ItemRow
-                        hideDivider={idx === group.items.length - 1 && !isExpanded}
-                        avatarBg={
-                          isDebit ? colors.error.lighter : colors.success.lighter
-                        }
-                        avatarIcon={isDebit ? 'arrow-upward' : 'arrow-downward'}
-                        avatarIconColor={
-                          isDebit ? colors.error.main : colors.success.main
-                        }
-                        title={translatedDesc}
-                        subtitle={
-                          <>
-                            <Text
-                              style={{
-                                fontSize: 12,
-                                color: colors.text.secondary,
-                              }}
-                            >
-                              {tx.creditCardName ?? t(tx.paymentMethod)}
-                            </Text>
-                            {entryCount > 1 && (
-                              <View
-                                style={[
-                                  styles.statusChip,
-                                  {
-                                    borderColor: isPartiallyPaid
-                                      ? colors.info.main
-                                      : colors.border,
-                                    backgroundColor: colors.background.neutral,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={{
-                                    fontSize: 10,
-                                    fontWeight: '700',
-                                    color: isPartiallyPaid
-                                      ? colors.info.main
-                                      : colors.text.secondary,
-                                  }}
-                                >
-                                  {isPartiallyPaid
-                                    ? t('transaction.entries.paid_ratio', {
-                                        paid: paidCount,
-                                        total: entryCount,
-                                        defaultValue: `${paidCount}/${entryCount} pagos`,
-                                      })
-                                    : t('transaction.entries.count', {
-                                        count: entryCount,
-                                        defaultValue: `${entryCount} lançamentos`,
-                                      })}
-                                </Text>
-                              </View>
-                            )}
-                            <TouchableOpacity
-                              disabled={isReallocation}
-                              onPress={() =>
-                                updateStatusMutation.mutate({
-                                  id: tx.id,
-                                  status: isCompleted
-                                    ? 'transaction.status.pending'
-                                    : 'transaction.status.completed',
-                                })
-                              }
+                    <ItemRow
+                      key={tx.id}
+                      hideDivider={idx === group.items.length - 1}
+                      avatarBg={
+                        isDebit ? colors.error.lighter : colors.success.lighter
+                      }
+                      avatarIcon={isDebit ? 'arrow-upward' : 'arrow-downward'}
+                      avatarIconColor={
+                        isDebit ? colors.error.main : colors.success.main
+                      }
+                      title={translatedDesc}
+                      subtitle={
+                        <>
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              color: colors.text.secondary,
+                            }}
+                          >
+                            {tx.creditCardName ?? t(tx.paymentMethod)}
+                          </Text>
+                          {entryCount > 1 && (
+                            <View
                               style={[
                                 styles.statusChip,
                                 {
-                                  borderColor: isCompleted
-                                    ? colors.success.main
-                                    : colors.warning.main,
-                                  backgroundColor: isCompleted
-                                    ? colors.success.lighter
-                                    : 'transparent',
+                                  borderColor: isPartiallyPaid
+                                    ? colors.info.main
+                                    : colors.border,
+                                  backgroundColor: colors.background.neutral,
                                 },
                               ]}
                             >
@@ -381,211 +337,85 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                                 style={{
                                   fontSize: 10,
                                   fontWeight: '700',
-                                  color: isCompleted
-                                    ? colors.success.dark
-                                    : colors.warning.main,
+                                  color: isPartiallyPaid
+                                    ? colors.info.main
+                                    : colors.text.secondary,
                                 }}
                               >
                                 {isPartiallyPaid
-                                  ? t('transaction.entries.partial', {
-                                      defaultValue: 'Parcial',
+                                  ? t('transaction.entries.paid_ratio', {
+                                      paid: paidCount,
+                                      total: entryCount,
+                                      defaultValue: `${paidCount}/${entryCount} pagos`,
                                     })
-                                  : t(tx.status)}
+                                  : t('transaction.entries.count', {
+                                      count: entryCount,
+                                      defaultValue: `${entryCount} lançamentos`,
+                                    })}
                               </Text>
-                            </TouchableOpacity>
-                          </>
-                        }
-                        amount={
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            </View>
+                          )}
+                          <TouchableOpacity
+                            disabled={isReallocation}
+                            onPress={() =>
+                              updateStatusMutation.mutate({
+                                id: tx.id,
+                                status: isCompleted
+                                  ? 'transaction.status.pending'
+                                  : 'transaction.status.completed',
+                              })
+                            }
+                            style={[
+                              styles.statusChip,
+                              {
+                                borderColor: isCompleted
+                                  ? colors.success.main
+                                  : isPartiallyPaid
+                                  ? colors.info.main
+                                  : colors.warning.main,
+                                backgroundColor: isCompleted
+                                  ? colors.success.lighter
+                                  : isPartiallyPaid
+                                  ? hexWithAlpha(colors.info.main, 0.14)
+                                  : 'transparent',
+                              },
+                            ]}
+                          >
                             <Text
                               style={{
-                                fontSize: 14,
+                                fontSize: 10,
                                 fontWeight: '700',
-                                color: isDebit
-                                  ? colors.error.main
-                                  : colors.success.main,
+                                color: isCompleted
+                                  ? colors.success.dark
+                                  : isPartiallyPaid
+                                  ? colors.info.main
+                                  : colors.warning.main,
                               }}
                             >
-                              {isDebit ? '−' : '+'} {fCurrency(tx.amount)}
+                              {isPartiallyPaid
+                                ? t('transaction.entries.partial', {
+                                    defaultValue: 'Parcial',
+                                  })
+                                : t(tx.status)}
                             </Text>
-                            <MaterialIcons
-                              name={isExpanded ? 'expand-less' : 'expand-more'}
-                              size={18}
-                              color={colors.text.secondary}
-                            />
-                          </View>
-                        }
-                        onPress={() =>
-                          setExpandedTxId((prev) => (prev === tx.id ? null : tx.id))
-                        }
-                      />
-
-                      {isExpanded && (
-                        <View
-                          style={[
-                            styles.entriesContainer,
-                            {
-                              backgroundColor: colors.background.neutral,
-                              borderColor: colors.divider,
-                            },
-                          ]}
+                          </TouchableOpacity>
+                        </>
+                      }
+                      amount={
+                        <Text
+                          style={{
+                            fontSize: 14,
+                            fontWeight: '700',
+                            color: isDebit
+                              ? colors.error.main
+                              : colors.success.main,
+                          }}
                         >
-                          {txEntries.map((entry, eIdx) => {
-                            const entryStatus = entry.status ?? tx.status;
-                            const entryPaid =
-                              entryStatus === 'transaction.status.completed';
-                            return (
-                              <TouchableOpacity
-                                key={entry.id ?? eIdx}
-                                disabled={isReallocation || !entry.id}
-                                onPress={() =>
-                                  setQuickEntryTx({ tx, entry })
-                                }
-                                style={[
-                                  styles.entryItemRow,
-                                  eIdx < txEntries.length - 1 && {
-                                    borderBottomWidth: 1,
-                                    borderBottomColor: colors.divider,
-                                  },
-                                ]}
-                              >
-                                <View style={{ flex: 1 }}>
-                                  <Text
-                                    style={{
-                                      fontSize: 12,
-                                      fontWeight: '600',
-                                      color: colors.text.primary,
-                                    }}
-                                  >
-                                    {dayjs(entry.date).format('DD/MM/YYYY')}
-                                  </Text>
-                                  {!!entry.note && (
-                                    <Text
-                                      style={{
-                                        fontSize: 11,
-                                        color: colors.text.secondary,
-                                      }}
-                                      numberOfLines={1}
-                                    >
-                                      {entry.note}
-                                    </Text>
-                                  )}
-                                </View>
-                                <Text
-                                  style={{
-                                    fontSize: 13,
-                                    fontWeight: '700',
-                                    color: isDebit
-                                      ? colors.error.main
-                                      : colors.success.main,
-                                    marginRight: 8,
-                                  }}
-                                >
-                                  {fCurrency(entry.amount)}
-                                </Text>
-                                <TouchableOpacity
-                                  disabled={isReallocation}
-                                  onPress={() => {
-                                    if (entry.id) {
-                                      updateEntryStatusMutation.mutate({
-                                        transactionId: tx.id,
-                                        entryId: entry.id,
-                                        status: entryPaid
-                                          ? 'transaction.status.pending'
-                                          : 'transaction.status.completed',
-                                      });
-                                    } else {
-                                      updateStatusMutation.mutate({
-                                        id: tx.id,
-                                        status: entryPaid
-                                          ? 'transaction.status.pending'
-                                          : 'transaction.status.completed',
-                                      });
-                                    }
-                                  }}
-                                  style={[
-                                    styles.statusChip,
-                                    {
-                                      borderColor: entryPaid
-                                        ? colors.success.main
-                                        : colors.warning.main,
-                                      backgroundColor: entryPaid
-                                        ? colors.success.lighter
-                                        : 'transparent',
-                                    },
-                                  ]}
-                                >
-                                  <Text
-                                    style={{
-                                      fontSize: 10,
-                                      fontWeight: '700',
-                                      color: entryPaid
-                                        ? colors.success.dark
-                                        : colors.warning.main,
-                                    }}
-                                  >
-                                    {t(entryStatus)}
-                                  </Text>
-                                </TouchableOpacity>
-                              </TouchableOpacity>
-                            );
-                          })}
-
-                          <View style={styles.entriesActionsRow}>
-                            {!isReallocation && (
-                              <TouchableOpacity
-                                onPress={() =>
-                                  setQuickEntryTx({ tx, entry: null })
-                                }
-                                style={[
-                                  styles.entryActionBtn,
-                                  { backgroundColor: colors.primary.main },
-                                ]}
-                              >
-                                <MaterialIcons name="add" size={16} color="#FFF" />
-                                <Text
-                                  style={{
-                                    color: '#FFF',
-                                    fontSize: 12,
-                                    fontWeight: '700',
-                                  }}
-                                >
-                                  {t('transaction.entries.add_button', {
-                                    defaultValue: 'Adicionar valor/data',
-                                  })}
-                                </Text>
-                              </TouchableOpacity>
-                            )}
-                            <TouchableOpacity
-                              onPress={() => setEditingTx(tx)}
-                              style={[
-                                styles.entryActionBtn,
-                                {
-                                  backgroundColor: colors.background.paper,
-                                  borderWidth: 1,
-                                  borderColor: colors.border,
-                                },
-                              ]}
-                            >
-                              <MaterialIcons
-                                name="edit"
-                                size={15}
-                                color={colors.text.primary}
-                              />
-                              <Text
-                                style={{
-                                  color: colors.text.primary,
-                                  fontSize: 12,
-                                  fontWeight: '700',
-                                }}
-                              >
-                                {t('common.edit')}
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      )}
-                    </View>
+                          {isDebit ? '−' : '+'} {fCurrency(tx.amount)}
+                        </Text>
+                      }
+                      onPress={() => setSelectedModalTxId(tx.id)}
+                    />
                   );
                 })}
               </View>
@@ -685,18 +515,20 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
         data={editingTx}
       />
 
-      {quickEntryTx && (
-        <QuickEntryFormModal
-          visible={!!quickEntryTx}
-          onClose={() => setQuickEntryTx(null)}
-          transactionId={quickEntryTx.tx.id}
-          transactionDescription={getTranslatedDescription(
-            quickEntryTx.tx.description,
-            quickEntryTx.tx.isTranslatable
-          )}
-          entry={quickEntryTx.entry}
-        />
-      )}
+      <TransactionEntriesModal
+        visible={!!selectedModalTx}
+        onClose={() => setSelectedModalTxId(null)}
+        transaction={selectedModalTx}
+        translatedDescription={
+          selectedModalTx
+            ? getTranslatedDescription(
+                selectedModalTx.description,
+                selectedModalTx.isTranslatable
+              )
+            : ''
+        }
+        onEditTransaction={(tx) => setEditingTx(tx)}
+      />
     </View>
   );
 };
