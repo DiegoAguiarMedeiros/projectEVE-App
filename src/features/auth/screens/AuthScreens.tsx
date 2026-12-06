@@ -25,16 +25,16 @@ import { changeAppLanguage, supportedLanguages } from 'src/locales/i18n';
 
 const AuthHeaderBar: React.FC = () => {
   const { colors, isDark, toggleTheme } = useAppTheme();
-  const { i18n } = useTranslation();
-
-  const cycleLanguage = () => {
-    const idx = supportedLanguages.findIndex((l) => l.value === i18n.language);
-    const next = supportedLanguages[(idx + 1) % supportedLanguages.length];
-    changeAppLanguage(next.value);
-  };
+  const { t, i18n } = useTranslation();
+  const [langModalOpen, setLangModalOpen] = useState(false);
 
   const currentLang =
     supportedLanguages.find((l) => l.value === i18n.language) || supportedLanguages[0];
+
+  const handleSelectLanguage = (value: string) => {
+    changeAppLanguage(value);
+    setLangModalOpen(false);
+  };
 
   return (
     <View style={styles.authHeader}>
@@ -49,7 +49,7 @@ const AuthHeaderBar: React.FC = () => {
 
       <View style={styles.headerActions}>
         <TouchableOpacity
-          onPress={cycleLanguage}
+          onPress={() => setLangModalOpen(true)}
           style={[styles.iconPill, { backgroundColor: colors.background.neutral }]}
         >
           <Text style={{ fontSize: 14 }}>{currentLang.flag}</Text>
@@ -63,6 +63,12 @@ const AuthHeaderBar: React.FC = () => {
           >
             {currentLang.value.split('-')[0].toUpperCase()}
           </Text>
+          <MaterialIcons
+            name="keyboard-arrow-down"
+            size={16}
+            color={colors.text.secondary}
+            style={{ marginLeft: 2 }}
+          />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -76,6 +82,69 @@ const AuthHeaderBar: React.FC = () => {
           />
         </TouchableOpacity>
       </View>
+
+      <Modal
+        visible={langModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLangModalOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalBackdrop}
+          activeOpacity={1}
+          onPress={() => setLangModalOpen(false)}
+        >
+          <View
+            style={[
+              styles.langModalCard,
+              {
+                backgroundColor: colors.background.paper,
+                borderColor: colors.border,
+              },
+            ]}
+            onStartShouldSetResponder={() => true}
+          >
+            <Text style={[styles.langModalTitle, { color: colors.text.primary }]}>
+              {t('language')}
+            </Text>
+            {supportedLanguages.map((lang) => {
+              const selected = lang.value === currentLang.value;
+              return (
+                <TouchableOpacity
+                  key={lang.value}
+                  onPress={() => handleSelectLanguage(lang.value)}
+                  style={[
+                    styles.langOptionRow,
+                    selected && {
+                      backgroundColor: colors.background.neutral,
+                    },
+                  ]}
+                >
+                  <View style={styles.langOptionLeft}>
+                    <Text style={{ fontSize: 18 }}>{lang.flag}</Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: selected ? '700' : '500',
+                        color: selected ? colors.primary.main : colors.text.primary,
+                      }}
+                    >
+                      {lang.label}
+                    </Text>
+                  </View>
+                  {selected && (
+                    <MaterialIcons
+                      name="check"
+                      size={20}
+                      color={colors.primary.main}
+                    />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };
@@ -860,5 +929,33 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'center',
     padding: 20,
+  },
+  langModalCard: {
+    width: '100%',
+    maxWidth: 320,
+    alignSelf: 'center',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    gap: 6,
+  },
+  langModalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 6,
+    paddingHorizontal: 6,
+  },
+  langOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  langOptionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
 });

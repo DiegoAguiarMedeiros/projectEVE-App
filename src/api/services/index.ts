@@ -142,12 +142,16 @@ export const addTransactionEntry = (payload: {
   date: string;
   note?: string;
   status?: string;
+  paymentMethod?: string;
+  creditCardId?: string;
 }) =>
   api.post(`/transactions/${payload.transactionId}/entries`, {
     amount: Number(payload.amount),
     date: payload.date,
     note: payload.note,
     status: payload.status,
+    paymentMethod: payload.paymentMethod,
+    creditCardId: payload.creditCardId,
   });
 
 export const updateTransactionEntry = (payload: {
@@ -157,12 +161,16 @@ export const updateTransactionEntry = (payload: {
   date?: string;
   note?: string;
   status?: string;
+  paymentMethod?: string;
+  creditCardId?: string | null;
 }) =>
   api.put(`/transactions/${payload.transactionId}/entries/${payload.entryId}`, {
     amount: payload.amount !== undefined ? Number(payload.amount) : undefined,
     date: payload.date,
     note: payload.note,
     status: payload.status,
+    paymentMethod: payload.paymentMethod,
+    creditCardId: payload.creditCardId,
   });
 
 export const updateTransactionEntryStatus = (payload: {

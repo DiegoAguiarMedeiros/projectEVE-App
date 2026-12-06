@@ -106,6 +106,12 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
 
   const activeEnvelope = envelopes[currentIndex] || envelopes[0];
   const activeEnvelopeId = activeEnvelope?.id || '';
+  const supportsEntries =
+    activeEnvelope?.name !== 'debts' && activeEnvelope?.name !== 'goals';
+
+  useEffect(() => {
+    setSelectedModalTxId(null);
+  }, [activeEnvelopeId]);
 
   const {
     data: transactionsData,
@@ -240,6 +246,17 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
         >
           {isLoadingList ? (
             <TransactionsListSkeleton />
+          ) : supportsEntries && selectedModalTx ? (
+            <TransactionEntriesModal
+              visible={!!selectedModalTx}
+              onClose={() => setSelectedModalTxId(null)}
+              transaction={selectedModalTx}
+              translatedDescription={getTranslatedDescription(
+                selectedModalTx.description,
+                selectedModalTx.isTranslatable
+              )}
+              onEditTransaction={(tx) => setEditingTx(tx)}
+            />
           ) : groupedTransactions.length === 0 ? (
             <Text style={[styles.emptyText, { color: colors.text.secondary }]}>
               {t('transaction.empty')}
@@ -275,6 +292,14 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                   const isDebit = tx.type === 'Debit';
                   const isCompleted =
                     tx.status === 'transaction.status.completed';
+                  const isOverdue =
+                    tx.status === 'transaction.status.overdue' ||
+                    (tx.status === 'transaction.status.pending' &&
+                      !!tx.date &&
+                      dayjs(tx.date).isBefore(dayjs(), 'day'));
+                  const effectiveStatus = isOverdue
+                    ? 'transaction.status.overdue'
+                    : tx.status;
                   const isReallocation =
                     tx.paymentMethod ===
                     'envelope.transaction.payment_method.Reallocation';
@@ -313,15 +338,18 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                       title={translatedDesc}
                       subtitle={
                         <>
-                          <Text
-                            style={{
-                              fontSize: 12,
-                              color: colors.text.secondary,
-                            }}
-                          >
-                            {tx.creditCardName ?? t(tx.paymentMethod)}
-                          </Text>
-                          {entryCount > 1 && (
+                          {(!supportsEntries || entryCount === 1) && (tx.creditCardName || tx.paymentMethod) && (
+                            <Text
+                              style={{
+                                fontSize: 12,
+                                color: colors.text.secondary,
+                              }}
+                            >
+                              {tx.creditCardName ??
+                                (tx.paymentMethod ? t(tx.paymentMethod) : '')}
+                            </Text>
+                          )}
+                          {supportsEntries && entryCount > 1 && (
                             <View
                               style={[
                                 styles.statusChip,
@@ -346,11 +374,9 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                                   ? t('transaction.entries.paid_ratio', {
                                       paid: paidCount,
                                       total: entryCount,
-                                      defaultValue: `${paidCount}/${entryCount} pagos`,
                                     })
                                   : t('transaction.entries.count', {
                                       count: entryCount,
-                                      defaultValue: `${entryCount} lançamentos`,
                                     })}
                               </Text>
                             </View>
@@ -370,13 +396,17 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                               {
                                 borderColor: isCompleted
                                   ? colors.success.main
-                                  : isPartiallyPaid
+                                  : supportsEntries && isPartiallyPaid
                                   ? colors.info.main
+                                  : isOverdue
+                                  ? colors.error.main
                                   : colors.warning.main,
                                 backgroundColor: isCompleted
                                   ? colors.success.lighter
-                                  : isPartiallyPaid
+                                  : supportsEntries && isPartiallyPaid
                                   ? hexWithAlpha(colors.info.main, 0.14)
+                                  : isOverdue
+                                  ? hexWithAlpha(colors.error.main, 0.14)
                                   : 'transparent',
                               },
                             ]}
@@ -387,16 +417,16 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                                 fontWeight: '700',
                                 color: isCompleted
                                   ? colors.success.dark
-                                  : isPartiallyPaid
+                                  : supportsEntries && isPartiallyPaid
                                   ? colors.info.main
+                                  : isOverdue
+                                  ? colors.error.main
                                   : colors.warning.main,
                               }}
                             >
-                              {isPartiallyPaid
-                                ? t('transaction.entries.partial', {
-                                    defaultValue: 'Parcial',
-                                  })
-                                : t(tx.status)}
+                              {supportsEntries && isPartiallyPaid
+                                ? t('transaction.entries.partial')
+                                : t(effectiveStatus)}
                             </Text>
                           </TouchableOpacity>
                         </>
@@ -414,7 +444,11 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                           {isDebit ? '−' : '+'} {fCurrency(tx.amount)}
                         </Text>
                       }
-                      onPress={() => setSelectedModalTxId(tx.id)}
+                      onPress={() =>
+                        supportsEntries
+                          ? setSelectedModalTxId(tx.id)
+                          : setEditingTx(tx)
+                      }
                     />
                   );
                 })}
@@ -513,21 +547,7 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
         referenceYear={year}
         referenceMonth={month}
         data={editingTx}
-      />
-
-      <TransactionEntriesModal
-        visible={!!selectedModalTx}
-        onClose={() => setSelectedModalTxId(null)}
-        transaction={selectedModalTx}
-        translatedDescription={
-          selectedModalTx
-            ? getTranslatedDescription(
-                selectedModalTx.description,
-                selectedModalTx.isTranslatable
-              )
-            : ''
-        }
-        onEditTransaction={(tx) => setEditingTx(tx)}
+        supportsEntries={supportsEntries}
       />
     </View>
   );

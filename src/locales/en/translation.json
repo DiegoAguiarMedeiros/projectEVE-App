@@ -16,7 +16,7 @@
   "incomes": "Incomes",
   "expenses": "Expenses",
   "balance": "Balance",
-  "pagination":{
+  "pagination": {
     "rows_per_page": "Items per page",
     "of": "of",
     "more_than": "more than"
@@ -36,6 +36,7 @@
     "december": "December"
   },
   "common": {
+    "year": "Year",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -145,7 +146,8 @@
         "Cash": "Cash",
         "BankTransfer": "Bank Transfer",
         "Pix": "Pix",
-        "Reallocation": "Reallocation"
+        "Reallocation": "Reallocation",
+        "DirectDebit": "Direct Debit"
       },
       "status": {
         "paid": "Paid",
@@ -265,16 +267,28 @@
       "flag": "Brand",
       "validation": {
         "name_required": "Name is required",
-        "flag_required": "Brand is required"
+        "flag_required": "Brand is required",
+        "day_range": "Enter a day between 1 and 31"
       },
       "table": {
         "headers": {
           "name": "Name",
-          "flag": "Brand"
+          "flag": "Brand",
+          "type": "Type",
+          "closing_day": "Closing",
+          "due_day": "Due date"
         },
         "no_data": "No credit cards registered!",
         "all_loaded": "All credit cards loaded"
-      }
+      },
+      "type": "Type",
+      "types": {
+        "Credit": "Credit",
+        "Debit": "Debit",
+        "Both": "Credit & Debit"
+      },
+      "closing_day": "Closing day",
+      "due_day": "Due day"
     },
     "debt": {
       "title": "Debt",
@@ -292,7 +306,8 @@
         "installments_paid_required": "Paid installments is required",
         "installments_paid_numeric": "Paid installments must be numeric",
         "payment_day_required": "Payment day is required",
-        "payment_day_range": "Payment day must be between 1 and 31"
+        "payment_day_range": "Payment day must be between 1 and 31",
+        "credit_card_required": "Select a credit card"
       },
       "table": {
         "headers": {
@@ -304,7 +319,20 @@
         },
         "no_data": "No debts registered!",
         "all_loaded": "All debts loaded"
-      }
+      },
+      "debt_type": "Debt type",
+      "debt_types": {
+        "Loan": "Loan",
+        "Financing": "Financing",
+        "CreditCard": "Credit Card",
+        "Installment": "Store Financing",
+        "Overdraft": "Overdraft",
+        "Personal": "Personal / Family",
+        "Taxes": "Taxes & Fines",
+        "Other": "Other"
+      },
+      "credit_card": "Credit Card",
+      "start_date": "Debt date"
     },
     "envelope": {
       "title": "Envelope",

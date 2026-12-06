@@ -155,6 +155,8 @@ export function useAddTransactionEntry() {
       date: string;
       note?: string;
       status?: string;
+      paymentMethod?: string;
+      creditCardId?: string;
     }) => apiService.addTransactionEntry(payload),
     onSuccess: () => {
       showToast(t('notifications.transactions.created'), 'success');
@@ -183,6 +185,8 @@ export function useUpdateTransactionEntry() {
       date?: string;
       note?: string;
       status?: string;
+      paymentMethod?: string;
+      creditCardId?: string | null;
     }) => apiService.updateTransactionEntry(payload),
     onSuccess: () => {
       showToast(t('notifications.transactions.updated'), 'success');

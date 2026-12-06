@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import {
-  FlatList,
-  Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -38,9 +34,6 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
 }) => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const insets = useSafeAreaInsets();
-  const safeBottom =
-    insets.bottom > 0 ? insets.bottom : Platform.OS === 'android' ? 48 : 16;
 
   const updateEntryStatusMutation = useUpdateTransactionEntryStatus();
   const updateStatusMutation = useUpdateStatusTransactions();
@@ -48,7 +41,7 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TransactionEntry | null>(null);
 
-  if (!transaction) return null;
+  if (!visible || !transaction) return null;
 
   const isReallocation =
     transaction.paymentMethod ===
@@ -62,6 +55,9 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
             amount: Number(transaction.amount),
             date: transaction.date ?? dayjs().format('YYYY-MM-DD'),
             status: transaction.status,
+            paymentMethod: transaction.paymentMethod,
+            creditCardId: transaction.creditCardId,
+            creditCardName: transaction.creditCardName,
           },
         ];
 
@@ -98,277 +94,271 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
 
   return (
     <>
-      <Modal
-        visible={visible}
-        transparent
-        animationType="slide"
-        onRequestClose={onClose}
-      >
-        <View style={styles.modalBackdrop}>
+      <View style={styles.panelContainer}>
+        {/* Header */}
+        <View
+          style={[
+            styles.panelHeader,
+            { borderBottomColor: colors.divider },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: '800',
+                color: colors.text.primary,
+              }}
+              numberOfLines={1}
+            >
+              {translatedDescription}
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.text.secondary }}>
+              {t('transaction.entries.count', {
+                count: entries.length,
+              })}{' '}
+              - {fCurrency(totalValue)}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={onClose}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialIcons
+              name="close"
+              size={22}
+              color={colors.text.secondary}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Summary cards: Total / Pago / Restante */}
+        <View style={styles.summaryRow}>
           <View
             style={[
-              styles.fullModalCard,
-              {
-                backgroundColor: colors.background.paper,
-                borderColor: colors.border,
-                paddingBottom: 16 + safeBottom,
-              },
+              styles.summaryCard,
+              { backgroundColor: colors.background.neutral },
             ]}
           >
-            {/* Header */}
-            <View
-              style={[
-                styles.modalHeader,
-                { borderBottomColor: colors.divider },
-              ]}
+            <Text
+              style={[styles.summaryLabel, { color: colors.text.secondary }]}
             >
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontSize: 17,
-                    fontWeight: '800',
-                    color: colors.text.primary,
-                  }}
-                  numberOfLines={1}
-                >
-                  {translatedDescription}
-                </Text>
-                <Text style={{ fontSize: 12, color: colors.text.secondary }}>
-                  {t('transaction.entries.count', {
-                    count: entries.length,
-                    defaultValue: `${entries.length} lançamentos`,
-                  })}{' '}
-                  - {fCurrency(totalValue)}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <MaterialIcons
-                  name="close"
-                  size={24}
-                  color={colors.text.secondary}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* Summary cards: Total / Pago / Restante */}
-            <View style={styles.summaryRow}>
-              <View
-                style={[
-                  styles.summaryCard,
-                  { backgroundColor: colors.background.neutral },
-                ]}
-              >
-                <Text
-                  style={[styles.summaryLabel, { color: colors.text.secondary }]}
-                >
-                  {t('debts_page.installments_modal.total', {
-                    defaultValue: 'Total',
-                  })}
-                </Text>
-                <Text
-                  style={[styles.summaryValue, { color: colors.text.primary }]}
-                >
-                  {fCurrency(totalValue)}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.summaryCard,
-                  { backgroundColor: hexWithAlpha(colors.success.main, 0.14) },
-                ]}
-              >
-                <Text
-                  style={[styles.summaryLabel, { color: colors.text.secondary }]}
-                >
-                  {t('debts_page.installments_modal.paid', {
-                    defaultValue: 'Pago',
-                  })}
-                </Text>
-                <Text
-                  style={[styles.summaryValue, { color: colors.success.main }]}
-                >
-                  {fCurrency(paidValue)}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.summaryCard,
-                  { backgroundColor: hexWithAlpha(colors.error.main, 0.14) },
-                ]}
-              >
-                <Text
-                  style={[styles.summaryLabel, { color: colors.text.secondary }]}
-                >
-                  {t('debts_page.installments_modal.remaining', {
-                    defaultValue: 'Restante',
-                  })}
-                </Text>
-                <Text
-                  style={[styles.summaryValue, { color: colors.error.main }]}
-                >
-                  {fCurrency(remainingValue)}
-                </Text>
-              </View>
-            </View>
-
-            {/* Entries list */}
-            <FlatList
-              data={entries}
-              keyExtractor={(item, idx) => item.id ?? String(idx)}
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 16 }}
-              renderItem={({ item, index }) => {
-                const entryStatus = item.status ?? transaction.status;
-                const isCompleted =
-                  entryStatus === 'transaction.status.completed';
-                const chipColor = isCompleted
-                  ? colors.success.main
-                  : colors.warning.main;
-
-                return (
-                  <TouchableOpacity
-                    disabled={isReallocation || !item.id}
-                    onPress={() => {
-                      setEditingEntry(item);
-                      setQuickEntryOpen(true);
-                    }}
-                    style={[
-                      styles.entryRow,
-                      { borderBottomColor: colors.divider },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.entryIndex,
-                        { color: colors.text.secondary },
-                      ]}
-                    >
-                      #{index + 1}
-                    </Text>
-
-                    <View style={{ flex: 1, marginRight: 8 }}>
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: '600',
-                          color: colors.text.primary,
-                        }}
-                      >
-                        {dayjs(item.date).format('DD/MM/YYYY')}
-                      </Text>
-                      {!!item.note && (
-                        <Text
-                          style={{ fontSize: 11, color: colors.text.secondary }}
-                          numberOfLines={1}
-                        >
-                          {item.note}
-                        </Text>
-                      )}
-                    </View>
-
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: '700',
-                        color: colors.text.primary,
-                        marginRight: 10,
-                      }}
-                    >
-                      {fCurrency(item.amount)}
-                    </Text>
-
-                    <TouchableOpacity
-                      disabled={isReallocation}
-                      onPress={() => handleToggleEntryStatus(item)}
-                      style={[
-                        styles.badgeChip,
-                        {
-                          borderColor: chipColor,
-                          backgroundColor: isCompleted
-                            ? hexWithAlpha(colors.success.main, 0.14)
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 10,
-                          fontWeight: '700',
-                          color: chipColor,
-                        }}
-                      >
-                        {t(entryStatus)}
-                      </Text>
-                    </TouchableOpacity>
-                  </TouchableOpacity>
-                );
-              }}
-            />
-
-            {/* Footer actions */}
-            <View
-              style={[
-                styles.footerRow,
-                { borderTopColor: colors.divider },
-              ]}
+              {t('debts_page.installments_modal.total')}
+            </Text>
+            <Text
+              style={[styles.summaryValue, { color: colors.text.primary }]}
             >
-              {!isReallocation && (
-                <TouchableOpacity
-                  onPress={() => {
-                    setEditingEntry(null);
-                    setQuickEntryOpen(true);
-                  }}
-                  style={[
-                    styles.primaryBtn,
-                    { backgroundColor: colors.primary.main },
-                  ]}
-                >
-                  <MaterialIcons name="add" size={18} color="#FFF" />
-                  <Text style={styles.primaryBtnText}>
-                    {t('transaction.entries.add_button', {
-                      defaultValue: 'Adicionar valor/data',
-                    })}
-                  </Text>
-                </TouchableOpacity>
-              )}
+              {fCurrency(totalValue)}
+            </Text>
+          </View>
 
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: hexWithAlpha(colors.success.main, 0.14) },
+            ]}
+          >
+            <Text
+              style={[styles.summaryLabel, { color: colors.text.secondary }]}
+            >
+              {t('debts_page.installments_modal.paid')}
+            </Text>
+            <Text
+              style={[styles.summaryValue, { color: colors.success.main }]}
+            >
+              {fCurrency(paidValue)}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: hexWithAlpha(colors.error.main, 0.14) },
+            ]}
+          >
+            <Text
+              style={[styles.summaryLabel, { color: colors.text.secondary }]}
+            >
+              {t('debts_page.installments_modal.remaining')}
+            </Text>
+            <Text
+              style={[styles.summaryValue, { color: colors.error.main }]}
+            >
+              {fCurrency(remainingValue)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Entries list */}
+        <View>
+          {entries.map((item, index) => {
+            const rawEntryStatus = item.status ?? transaction.status;
+            const isEntryOverdue =
+              rawEntryStatus === 'transaction.status.overdue' ||
+              (rawEntryStatus === 'transaction.status.pending' &&
+                !!item.date &&
+                dayjs(item.date).isBefore(dayjs(), 'day'));
+            const entryStatus = isEntryOverdue
+              ? 'transaction.status.overdue'
+              : rawEntryStatus;
+            const isCompleted =
+              entryStatus === 'transaction.status.completed';
+            const chipColor = isCompleted
+              ? colors.success.main
+              : isEntryOverdue
+              ? colors.error.main
+              : colors.warning.main;
+            const entryPaymentLabel =
+              item.creditCardName ??
+              (item.paymentMethod ? t(item.paymentMethod) : null);
+
+            return (
               <TouchableOpacity
+                key={item.id ?? String(index)}
+                disabled={isReallocation || !item.id}
                 onPress={() => {
-                  onClose();
-                  onEditTransaction(transaction);
+                  setEditingEntry(item);
+                  setQuickEntryOpen(true);
                 }}
                 style={[
-                  styles.secondaryBtn,
-                  {
-                    backgroundColor: colors.background.neutral,
-                    borderColor: colors.border,
+                  styles.entryRow,
+                  index < entries.length - 1 && {
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.divider,
                   },
                 ]}
               >
-                <MaterialIcons
-                  name="edit"
-                  size={16}
-                  color={colors.text.primary}
-                />
+                <Text
+                  style={[
+                    styles.entryIndex,
+                    { color: colors.text.secondary },
+                  ]}
+                >
+                  #{index + 1}
+                </Text>
+
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '600',
+                      color: colors.text.primary,
+                    }}
+                  >
+                    {dayjs(item.date).format('DD/MM/YYYY')}
+                  </Text>
+                  {!!entryPaymentLabel && (
+                    <Text
+                      style={{ fontSize: 11, color: colors.text.secondary }}
+                      numberOfLines={1}
+                    >
+                      {entryPaymentLabel}
+                    </Text>
+                  )}
+                  {!!item.note && (
+                    <Text
+                      style={{ fontSize: 11, color: colors.text.secondary }}
+                      numberOfLines={1}
+                    >
+                      {item.note}
+                    </Text>
+                  )}
+                </View>
+
                 <Text
                   style={{
-                    color: colors.text.primary,
                     fontSize: 13,
                     fontWeight: '700',
+                    color: colors.text.primary,
+                    marginRight: 10,
                   }}
                 >
-                  {t('common.edit')}
+                  {fCurrency(item.amount)}
                 </Text>
+
+                <TouchableOpacity
+                  disabled={isReallocation}
+                  onPress={() => handleToggleEntryStatus(item)}
+                  style={[
+                    styles.badgeChip,
+                    {
+                      borderColor: chipColor,
+                      backgroundColor: isCompleted
+                        ? hexWithAlpha(colors.success.main, 0.14)
+                        : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 10,
+                      fontWeight: '700',
+                      color: chipColor,
+                    }}
+                  >
+                    {t(entryStatus)}
+                  </Text>
+                </TouchableOpacity>
               </TouchableOpacity>
-            </View>
-          </View>
+            );
+          })}
         </View>
-      </Modal>
+
+        {/* Footer actions */}
+        <View
+          style={[
+            styles.footerRow,
+            { borderTopColor: colors.divider },
+          ]}
+        >
+          {!isReallocation && (
+            <TouchableOpacity
+              onPress={() => {
+                setEditingEntry(null);
+                setQuickEntryOpen(true);
+              }}
+              style={[
+                styles.primaryBtn,
+                { backgroundColor: colors.primary.main },
+              ]}
+            >
+              <MaterialIcons name="add" size={18} color="#FFF" />
+              <Text style={styles.primaryBtnText}>
+                {t('common.add')}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            onPress={() => {
+              onClose();
+              onEditTransaction(transaction);
+            }}
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: colors.background.neutral,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <MaterialIcons
+              name="edit"
+              size={16}
+              color={colors.text.primary}
+            />
+            <Text
+              style={{
+                color: colors.text.primary,
+                fontSize: 13,
+                fontWeight: '700',
+              }}
+            >
+              {t('common.edit')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       <QuickEntryFormModal
         visible={quickEntryOpen}
@@ -385,37 +375,26 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
 };
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'flex-end',
+  panelContainer: {
+    width: '100%',
   },
-  fullModalCard: {
-    height: '86%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  modalHeader: {
+  panelHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingBottom: 12,
     borderBottomWidth: 1,
   },
   summaryRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   summaryCard: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingVertical: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     alignItems: 'center',
   },
   summaryLabel: {
@@ -424,17 +403,16 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   summaryValue: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
+    paddingVertical: 10,
   },
   entryIndex: {
-    width: 30,
+    width: 28,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -447,8 +425,8 @@ const styles = StyleSheet.create({
   footerRow: {
     flexDirection: 'row',
     gap: 10,
-    paddingHorizontal: 16,
     paddingTop: 12,
+    marginTop: 4,
     borderTopWidth: 1,
   },
   primaryBtn: {
@@ -457,7 +435,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: 10,
   },
   primaryBtnText: {
@@ -470,8 +448,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
   },

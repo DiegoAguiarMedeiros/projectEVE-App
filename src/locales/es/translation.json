@@ -16,7 +16,7 @@
   "incomes": "Ingresos",
   "expenses": "Gastos",
   "balance": "Balance",
-  "pagination":{
+  "pagination": {
     "rows_per_page": "Registros por página",
     "of": "de",
     "more_than": "más de"
@@ -36,6 +36,7 @@
     "december": "Diciembre"
   },
   "common": {
+    "year": "Año",
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -147,7 +148,8 @@
         "BankTransfer": "Transferencia Bancaria",
         "Pix": "Pix",
         "Ticket": "Boleto",
-        "Reallocation": "Reasignación"
+        "Reallocation": "Reasignación",
+        "DirectDebit": "Débito Automático"
       },
       "status": {
         "paid": "Pagado",
@@ -267,16 +269,28 @@
       "flag": "Marca",
       "validation": {
         "name_required": "Nombre es obligatorio",
-        "flag_required": "Marca es obligatoria"
+        "flag_required": "Marca es obligatoria",
+        "day_range": "Ingrese un día entre 1 y 31"
       },
       "table": {
         "headers": {
           "name": "Nombre",
-          "flag": "Marca"
+          "flag": "Marca",
+          "type": "Tipo",
+          "closing_day": "Cierre",
+          "due_day": "Vencimiento"
         },
         "no_data": "¡No hay tarjetas de crédito registradas!",
         "all_loaded": "Todas las tarjetas cargadas"
-      }
+      },
+      "type": "Tipo",
+      "types": {
+        "Credit": "Crédito",
+        "Debit": "Débito",
+        "Both": "Crédito y Débito"
+      },
+      "closing_day": "Día de cierre",
+      "due_day": "Día de vencimiento"
     },
     "debt": {
       "title": "Deuda",
@@ -294,7 +308,8 @@
         "installments_paid_required": "Valor es obligatorio",
         "installments_paid_numeric": "Valor debe ser numérico",
         "payment_day_required": "Día de pago es obligatorio",
-        "payment_day_range": "El día de pago debe estar entre 1 y 31"
+        "payment_day_range": "El día de pago debe estar entre 1 y 31",
+        "credit_card_required": "Seleccione una tarjeta de crédito"
       },
       "table": {
         "headers": {
@@ -306,7 +321,20 @@
         },
         "no_data": "¡No hay deudas registradas!",
         "all_loaded": "Todas las deudas cargadas"
-      }
+      },
+      "debt_type": "Tipo de deuda",
+      "debt_types": {
+        "Loan": "Préstamo",
+        "Financing": "Financiamiento",
+        "CreditCard": "Tarjeta de Crédito",
+        "Installment": "Cuotas / Crédito en tienda",
+        "Overdraft": "Descubierto",
+        "Personal": "Personal / Familiar",
+        "Taxes": "Impuestos / Multas",
+        "Other": "Otros"
+      },
+      "credit_card": "Tarjeta de Crédito",
+      "start_date": "Fecha de la deuda"
     },
     "envelope": {
       "title": "Sobre",

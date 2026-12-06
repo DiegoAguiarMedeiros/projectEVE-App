@@ -12,6 +12,7 @@ import {
 import {
   allPaymentMethod,
   Envelopes,
+  filterCardsByPaymentMethod,
   FixedExpenses,
   PaymentMethod,
 } from 'src/types';
@@ -80,7 +81,7 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
     if (m === 'envelope.transaction.payment_method.Reallocation') return false;
     if (
       m === 'envelope.transaction.payment_method.CreditCard' &&
-      creditCards.length === 0
+      filterCardsByPaymentMethod(creditCards, m).length === 0
     ) {
       return false;
     }
@@ -116,8 +117,9 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
     }
     setErrDay(null);
 
-    const isCredit =
-      paymentMethod === 'envelope.transaction.payment_method.CreditCard';
+    const isCardMethod =
+      paymentMethod === 'envelope.transaction.payment_method.CreditCard' ||
+      paymentMethod === 'envelope.transaction.payment_method.DebitCard';
 
     try {
       if (data) {
@@ -128,7 +130,7 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
           amount,
           paymentDay,
           paymentMethod,
-          creditCardId: isCredit ? creditCardId || undefined : undefined,
+          creditCardId: isCardMethod ? creditCardId || undefined : undefined,
         });
       } else {
         await createMutation.mutateAsync({
@@ -137,7 +139,7 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
           amount,
           paymentDay,
           paymentMethod,
-          creditCardId: isCredit ? creditCardId || undefined : undefined,
+          creditCardId: isCardMethod ? creditCardId || undefined : undefined,
         });
       }
       onClose();
@@ -261,14 +263,19 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
         })}
       </View>
 
-      {paymentMethod === 'envelope.transaction.payment_method.CreditCard' &&
-        creditCards.length > 0 && (
+      {(() => {
+        const filteredCards = filterCardsByPaymentMethod(
+          creditCards,
+          paymentMethod
+        );
+        if (filteredCards.length === 0) return null;
+        return (
           <>
             <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-              {t('envelope.transaction.payment_method.CreditCard')}
+              {t(paymentMethod)}
             </Text>
             <View style={[styles.chipsWrap, { marginBottom: 14 }]}>
-              {creditCards.map((card) => {
+              {filteredCards.map((card) => {
                 const active = creditCardId === card.id;
                 return (
                   <TouchableOpacity
@@ -300,7 +307,8 @@ export const FixedExpenseFormModal: React.FC<FixedExpenseFormModalProps> = ({
               })}
             </View>
           </>
-        )}
+        );
+      })()}
     </BaseFormModal>
   );
 };

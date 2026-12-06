@@ -18,6 +18,7 @@ import {
 import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
 import {
   allPaymentMethod,
+  filterCardsByPaymentMethod,
   PaymentMethod,
   Transactions,
   TransactionsStatus,
@@ -32,6 +33,7 @@ export interface TransactionFormModalProps {
   referenceYear?: number;
   referenceMonth?: number;
   data?: Transactions | null;
+  supportsEntries?: boolean;
 }
 
 type EntryDraft = {
@@ -40,6 +42,8 @@ type EntryDraft = {
   date: Date;
   note: string;
   status: TransactionsStatus;
+  paymentMethod: PaymentMethod;
+  creditCardId: string;
 };
 
 function parseDateValue(value?: string | null): Date {
@@ -60,6 +64,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   referenceYear,
   referenceMonth,
   data,
+  supportsEntries = true,
 }) => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -71,22 +76,28 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
   const [description, setDescription] = useState('');
   const [entries, setEntries] = useState<EntryDraft[]>([
-    { amount: '', date: new Date(), note: '', status: 'transaction.status.pending' },
+    {
+      amount: '',
+      date: new Date(),
+      note: '',
+      status: 'transaction.status.pending',
+      paymentMethod: 'envelope.transaction.payment_method.DebitCard',
+      creditCardId: '',
+    },
   ]);
   const [status, setStatus] = useState<TransactionsStatus>(
     'transaction.status.pending'
   );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    'envelope.transaction.payment_method.DebitCard'
-  );
-  const [creditCardId, setCreditCardId] = useState('');
   const [errDesc, setErrDesc] = useState<string | null>(null);
   const [errAmount, setErrAmount] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
       setDescription(data?.description ?? '');
-      if (data?.entries && data.entries.length > 0) {
+      const fallbackMethod: PaymentMethod =
+        data?.paymentMethod ?? 'envelope.transaction.payment_method.DebitCard';
+      const defaultCardId = creditCards[0]?.id ?? '';
+      if (supportsEntries && data?.entries && data.entries.length > 0) {
         setEntries(
           data.entries.map((entry) => ({
             id: entry.id,
@@ -94,6 +105,10 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             date: parseDateValue(entry.date),
             note: entry.note ?? '',
             status: entry.status ?? data.status ?? 'transaction.status.pending',
+            paymentMethod: entry.paymentMethod ?? fallbackMethod,
+            creditCardId:
+              entry.creditCardId ??
+              (entry.paymentMethod ? defaultCardId : data.creditCardId ?? defaultCardId),
           }))
         );
       } else {
@@ -103,30 +118,22 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             date: parseDateValue(data?.date),
             note: '',
             status: data?.status ?? 'transaction.status.pending',
+            paymentMethod: fallbackMethod,
+            creditCardId: data?.creditCardId ?? defaultCardId,
           },
         ]);
       }
       setStatus(data?.status ?? 'transaction.status.pending');
-      setPaymentMethod(
-        data?.paymentMethod ?? 'envelope.transaction.payment_method.DebitCard'
-      );
-      setCreditCardId(data?.creditCardId ?? '');
       setErrDesc(null);
       setErrAmount(null);
     }
-  }, [visible, data]);
-
-  useEffect(() => {
-    if (visible && !creditCardId && creditCards.length > 0) {
-      setCreditCardId(creditCards[0].id);
-    }
-  }, [visible, creditCardId, creditCards]);
+  }, [visible, data, creditCards, supportsEntries]);
 
   const availableMethods = allPaymentMethod.filter((m) => {
     if (m === 'envelope.transaction.payment_method.Reallocation') return false;
     if (
       m === 'envelope.transaction.payment_method.CreditCard' &&
-      creditCards.length === 0
+      filterCardsByPaymentMethod(creditCards, m).length === 0
     ) {
       return false;
     }
@@ -150,6 +157,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         date: new Date(),
         note: '',
         status: 'transaction.status.pending',
+        paymentMethod: 'envelope.transaction.payment_method.DebitCard',
+        creditCardId: creditCards[0]?.id ?? '',
       },
     ]);
   };
@@ -184,16 +193,23 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     }
     setErrAmount(null);
 
-    const isCredit =
-      paymentMethod === 'envelope.transaction.payment_method.CreditCard';
+    const formattedEntries = entries.map((entry) => {
+      const isCardMethod =
+        entry.paymentMethod === 'envelope.transaction.payment_method.CreditCard' ||
+        entry.paymentMethod === 'envelope.transaction.payment_method.DebitCard';
+      return {
+        id: entry.id,
+        amount: Number(entry.amount),
+        date: dayjs(entry.date).format('YYYY-MM-DD'),
+        note: entry.note.trim() || undefined,
+        status: data && entries.length === 1 ? status : entry.status,
+        paymentMethod: entry.paymentMethod,
+        creditCardId: isCardMethod ? entry.creditCardId || undefined : undefined,
+      };
+    });
 
-    const formattedEntries = entries.map((entry) => ({
-      id: entry.id,
-      amount: Number(entry.amount),
-      date: dayjs(entry.date).format('YYYY-MM-DD'),
-      note: entry.note.trim() || undefined,
-      status: data && entries.length === 1 ? status : entry.status,
-    }));
+    const singleEntry =
+      formattedEntries.length === 1 ? formattedEntries[0] : undefined;
 
     const latestDate = entries.reduce<Date>(
       (latest, curr) => (curr.date.getTime() > latest.getTime() ? curr.date : latest),
@@ -209,14 +225,14 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           amount: String(totalAmount),
           status,
           envelopeId,
-          paymentMethod,
-          creditCardId: isCredit ? creditCardId || undefined : undefined,
+          paymentMethod: singleEntry?.paymentMethod,
+          creditCardId: singleEntry?.creditCardId,
           date: isoDate,
           referenceYear: data.referenceYear ?? referenceYear,
           referenceMonth: data.referenceMonth ?? referenceMonth,
           type: data.type ?? 'Debit',
           isTranslatable: data.isTranslatable,
-          entries: formattedEntries,
+          ...(supportsEntries ? { entries: formattedEntries } : {}),
         });
       } else {
         await createMutation.mutateAsync({
@@ -224,13 +240,13 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           amount: String(totalAmount),
           status: 'transaction.status.pending',
           envelopeId,
-          paymentMethod,
-          creditCardId: isCredit ? creditCardId || undefined : undefined,
+          paymentMethod: singleEntry?.paymentMethod,
+          creditCardId: singleEntry?.creditCardId,
           date: isoDate,
           referenceYear,
           referenceMonth,
           type: 'Debit',
-          entries: formattedEntries,
+          ...(supportsEntries ? { entries: formattedEntries } : {}),
         });
       }
       onClose();
@@ -269,7 +285,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     <BaseFormModal
       visible={visible}
       onClose={onClose}
-      title={t('envelope.transaction.tabs.transaction')}
+      title={data ? data.description : t('envelope.transaction.tabs.transaction')}
       onSubmit={handleSubmit}
       submitLabel={data ? t('common.save') : t('common.add')}
       loading={createMutation.isPending || updateMutation.isPending}
@@ -285,16 +301,18 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         error={errDesc}
       />
 
-      <View style={styles.entriesHeader}>
-        <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginBottom: 0 }]}>
-          {t('transaction.entries.section_title', { defaultValue: 'Datas e valores' })}
-        </Text>
-        {entries.length > 1 && (
-          <Text style={[styles.totalText, { color: colors.primary.main }]}>
-            {t('transaction.entries.total', { defaultValue: 'Total' })}: {fCurrency(totalAmount)}
+      {supportsEntries && (
+        <View style={styles.entriesHeader}>
+          <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginBottom: 0 }]}>
+            {t('transaction.entries.section_title')}
           </Text>
-        )}
-      </View>
+          {entries.length > 1 && (
+            <Text style={[styles.totalText, { color: colors.primary.main }]}>
+              {t('transaction.entries.total')}: {fCurrency(totalAmount)}
+            </Text>
+          )}
+        </View>
+      )}
 
       {entries.map((entry, idx) => (
         <View
@@ -341,35 +359,116 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             onChange={(d) => handleUpdateEntry(idx, 'date', d)}
           />
 
+          <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginTop: 8 }]}>
+            {t('envelope.transaction.payment_method_label')}
+          </Text>
+          <View style={styles.chipsWrap}>
+            {availableMethods.map((m) => {
+              const active = entry.paymentMethod === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => handleUpdateEntry(idx, 'paymentMethod', m)}
+                  style={[
+                    styles.optionChip,
+                    {
+                      backgroundColor: active
+                        ? colors.primary.main
+                        : colors.background.paper,
+                      borderColor: active ? colors.primary.main : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: active ? '#FFF' : colors.text.primary,
+                      fontWeight: '600',
+                      fontSize: 12,
+                    }}
+                  >
+                    {t(m)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {(() => {
+            const entryCards = filterCardsByPaymentMethod(
+              creditCards,
+              entry.paymentMethod
+            );
+            if (entryCards.length === 0) return null;
+            return (
+              <View style={{ marginTop: 10 }}>
+                <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+                  {t(entry.paymentMethod)}
+                </Text>
+                <View style={styles.chipsWrap}>
+                  {entryCards.map((card) => {
+                    const active = entry.creditCardId === card.id;
+                    return (
+                      <TouchableOpacity
+                        key={card.id}
+                        onPress={() =>
+                          handleUpdateEntry(idx, 'creditCardId', card.id)
+                        }
+                        style={[
+                          styles.optionChip,
+                          {
+                            backgroundColor: active
+                              ? colors.primary.main
+                              : colors.background.paper,
+                            borderColor: active
+                              ? colors.primary.main
+                              : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: active ? '#FFF' : colors.text.primary,
+                            fontWeight: '600',
+                            fontSize: 12,
+                          }}
+                        >
+                          {card.name} ({card.flag})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })()}
+
           {entries.length > 1 && (
-            <FormInput
-              label={t('transaction.entries.note_label', {
-                defaultValue: 'Observação (opcional)',
-              })}
-              placeholder={t('transaction.entries.note_placeholder', {
-                defaultValue: 'Ex: Ida ao trabalho, aeroporto...',
-              })}
-              value={entry.note}
-              onChangeText={(txt) => handleUpdateEntry(idx, 'note', txt)}
-            />
+            <View style={{ marginTop: 10 }}>
+              <FormInput
+                label={t('transaction.entries.note_label')}
+                placeholder={t('transaction.entries.note_placeholder')}
+                value={entry.note}
+                onChangeText={(txt) => handleUpdateEntry(idx, 'note', txt)}
+              />
+            </View>
           )}
         </View>
       ))}
 
-      <TouchableOpacity
-        onPress={handleAddEntry}
-        style={[
-          styles.addEntryBtn,
-          { borderColor: colors.primary.main },
-        ]}
-      >
-        <MaterialIcons name="add" size={18} color={colors.primary.main} />
-        <Text style={[styles.addEntryBtnText, { color: colors.primary.main }]}>
-          {t('transaction.entries.add_another', {
-            defaultValue: 'Adicionar outra data e valor',
-          })}
-        </Text>
-      </TouchableOpacity>
+      {supportsEntries && (
+        <TouchableOpacity
+          onPress={handleAddEntry}
+          style={[
+            styles.addEntryBtn,
+            { borderColor: colors.primary.main },
+          ]}
+        >
+          <MaterialIcons name="add" size={18} color={colors.primary.main} />
+          <Text style={[styles.addEntryBtnText, { color: colors.primary.main }]}>
+            {t('common.add')}
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {exceedsBalance && (
         <View
@@ -395,81 +494,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           </Text>
         </View>
       )}
-
-      <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-        {t('envelope.transaction.payment_method_label')}
-      </Text>
-      <View style={styles.chipsWrap}>
-        {availableMethods.map((m) => {
-          const active = paymentMethod === m;
-          return (
-            <TouchableOpacity
-              key={m}
-              onPress={() => setPaymentMethod(m)}
-              style={[
-                styles.optionChip,
-                {
-                  backgroundColor: active
-                    ? colors.primary.main
-                    : colors.background.neutral,
-                  borderColor: active ? colors.primary.main : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: active ? '#FFF' : colors.text.primary,
-                  fontWeight: '600',
-                  fontSize: 12,
-                }}
-              >
-                {t(m)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {paymentMethod === 'envelope.transaction.payment_method.CreditCard' &&
-        creditCards.length > 0 && (
-          <View style={{ marginTop: 12 }}>
-            <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-              {t('envelope.transaction.payment_method.CreditCard')}
-            </Text>
-            <View style={styles.chipsWrap}>
-              {creditCards.map((card) => {
-                const active = creditCardId === card.id;
-                return (
-                  <TouchableOpacity
-                    key={card.id}
-                    onPress={() => setCreditCardId(card.id)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor: active
-                          ? colors.primary.main
-                          : colors.background.neutral,
-                        borderColor: active
-                          ? colors.primary.main
-                          : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? '#FFF' : colors.text.primary,
-                        fontWeight: '600',
-                        fontSize: 12,
-                      }}
-                    >
-                      {card.name} ({card.flag})
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
 
       {data && entries.length === 1 && (
         <View

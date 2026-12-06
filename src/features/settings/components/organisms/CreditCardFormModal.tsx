@@ -8,7 +8,7 @@ import {
   useDeleteCreditCards,
   useUpdateCreditCards,
 } from 'src/features/settings/api/useSettingsApi';
-import { allFlags, CreditCards, Flags } from 'src/types';
+import { allCardTypes, allFlags, CardType, CreditCards, Flags } from 'src/types';
 
 export interface CreditCardFormModalProps {
   visible: boolean;
@@ -29,15 +29,41 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
 
   const [name, setName] = useState('');
   const [flag, setFlag] = useState<Flags>('Visa');
+  const [type, setType] = useState<CardType>('Credit');
+  const [closingDay, setClosingDay] = useState('');
+  const [dueDay, setDueDay] = useState('');
   const [errName, setErrName] = useState<string | null>(null);
+  const [errClosingDay, setErrClosingDay] = useState<string | null>(null);
+  const [errDueDay, setErrDueDay] = useState<string | null>(null);
+
+  const supportsCredit = type === 'Credit' || type === 'Both';
 
   useEffect(() => {
     if (visible) {
       setName(data?.name ?? '');
       setFlag(data?.flag ?? 'Visa');
+      setType(data?.type ?? 'Credit');
+      setClosingDay(data?.closingDay ? String(data.closingDay) : '');
+      setDueDay(data?.dueDay ? String(data.dueDay) : '');
       setErrName(null);
+      setErrClosingDay(null);
+      setErrDueDay(null);
     }
   }, [visible, data]);
+
+  const validateDay = (raw: string, setErr: (msg: string | null) => void) => {
+    if (!raw.trim()) {
+      setErr(null);
+      return true;
+    }
+    const num = Number(raw);
+    if (!Number.isInteger(num) || num < 1 || num > 31) {
+      setErr(t('settings.credit_card.validation.day_range'));
+      return false;
+    }
+    setErr(null);
+    return true;
+  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -45,17 +71,38 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
       return;
     }
     setErrName(null);
+
+    if (supportsCredit) {
+      const validClosing = validateDay(closingDay, setErrClosingDay);
+      const validDue = validateDay(dueDay, setErrDueDay);
+      if (!validClosing || !validDue) return;
+    }
+
+    const payloadClosingDay =
+      supportsCredit && closingDay.trim() ? Number(closingDay) : null;
+    const payloadDueDay =
+      supportsCredit && dueDay.trim() ? Number(dueDay) : null;
+
     try {
       if (data) {
         await updateMutation.mutateAsync({
           id: data.id,
           name,
           flag,
+          type,
+          closingDay: payloadClosingDay,
+          dueDay: payloadDueDay,
           active: data.active,
           userId: data.userId,
         });
       } else {
-        await createMutation.mutateAsync({ name, flag });
+        await createMutation.mutateAsync({
+          name,
+          flag,
+          type,
+          closingDay: payloadClosingDay,
+          dueDay: payloadDueDay,
+        });
       }
       onClose();
     } catch {
@@ -125,6 +172,63 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
           );
         })}
       </View>
+
+      <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginTop: 14 }]}>
+        {t('settings.credit_card.type')}
+      </Text>
+      <View style={styles.chipsWrap}>
+        {allCardTypes.map((cardType) => {
+          const active = type === cardType;
+          return (
+            <TouchableOpacity
+              key={cardType}
+              onPress={() => setType(cardType)}
+              style={[
+                styles.optionChip,
+                {
+                  backgroundColor: active
+                    ? colors.primary.main
+                    : colors.background.neutral,
+                  borderColor: active ? colors.primary.main : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: active ? '#FFF' : colors.text.primary,
+                  fontWeight: '600',
+                  fontSize: 13,
+                }}
+              >
+                {t(`settings.credit_card.types.${cardType}`)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {supportsCredit && (
+        <View style={{ marginTop: 14, flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <FormInput
+              label={t('settings.credit_card.closing_day')}
+              value={closingDay}
+              onChangeText={setClosingDay}
+              keyboardType="numeric"
+              error={errClosingDay}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <FormInput
+              label={t('settings.credit_card.due_day')}
+              value={dueDay}
+              onChangeText={setDueDay}
+              keyboardType="numeric"
+              error={errDueDay}
+            />
+          </View>
+        </View>
+      )}
     </BaseFormModal>
   );
 };
