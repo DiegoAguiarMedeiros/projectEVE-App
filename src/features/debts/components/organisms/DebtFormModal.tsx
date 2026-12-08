@@ -112,6 +112,8 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
     }
   }, [visible, data]);
 
+  const isEditing = Boolean(data);
+
   const handleSelectDebtType = (nextType: DebtType) => {
     setDebtType(nextType);
     setErrCard(null);
@@ -120,7 +122,7 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
     } else if (!creditCardId && creditCapableCards.length > 0) {
       const first = creditCapableCards[0];
       setCreditCardId(first.id);
-      if (first.dueDay) setPaymentDay(String(first.dueDay));
+      if (isEditing && first.dueDay) setPaymentDay(String(first.dueDay));
     }
   };
 
@@ -128,7 +130,7 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
     setCreditCardId(cardId);
     setErrCard(null);
     const card = creditCapableCards.find((c) => c.id === cardId);
-    if (card?.dueDay) {
+    if (isEditing && card?.dueDay) {
       setPaymentDay(String(card.dueDay));
       setErrDay(null);
     }
@@ -177,20 +179,21 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
     }
     setErrPaid(null);
 
-    const d = Number(paymentDay);
-    if (!paymentDay.trim() || Number.isNaN(d) || d < 1 || d > 31) {
-      setErrDay(t('settings.debt.validation.payment_day_range'));
-      return;
+    if (isEditing) {
+      const d = Number(paymentDay);
+      if (!paymentDay.trim() || Number.isNaN(d) || d < 1 || d > 31) {
+        setErrDay(t('settings.debt.validation.payment_day_range'));
+        return;
+      }
+      setErrDay(null);
     }
-    setErrDay(null);
 
-    const payload = {
+    const basePayload = {
       envelopeId: debtsEnvelopeId,
       description,
       amount,
       installmentsPaid: String(paidNum),
       installmentsTotal: String(totalNum),
-      paymentDay,
       status: 'debt.status.pending' as const,
       debtType,
       creditCardId: debtType === 'CreditCard' ? creditCardId : null,
@@ -199,9 +202,13 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
 
     try {
       if (data) {
-        await updateMutation.mutateAsync({ id: data.id, ...payload });
+        await updateMutation.mutateAsync({
+          id: data.id,
+          ...basePayload,
+          paymentDay,
+        });
       } else {
-        await createMutation.mutateAsync(payload);
+        await createMutation.mutateAsync(basePayload);
       }
       onClose();
     } catch {
@@ -347,15 +354,17 @@ export const DebtFormModal: React.FC<DebtFormModalProps> = ({
         keyboardType="numeric"
         error={errTotal}
       />
-      <FormInput
-        testID="debt-payment-day-input"
-        label={t('settings.debt.payment_day')}
-        value={paymentDay}
-        onChangeText={setPaymentDay}
-        keyboardType="numeric"
-        placeholder="1 - 31"
-        error={errDay}
-      />
+      {isEditing && (
+        <FormInput
+          testID="debt-payment-day-input"
+          label={t('settings.debt.payment_day')}
+          value={paymentDay}
+          onChangeText={setPaymentDay}
+          keyboardType="numeric"
+          placeholder="1 - 31"
+          error={errDay}
+        />
+      )}
     </BaseFormModal>
   );
 };

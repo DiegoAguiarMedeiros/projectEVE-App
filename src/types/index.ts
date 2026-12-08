@@ -230,7 +230,9 @@ export interface Debts {
   startDate?: string | null;
 }
 
-export interface DebtsPost extends Omit<Debts, "id"> {}
+export interface DebtsPost extends Omit<Debts, "id" | "paymentDay"> {
+  paymentDay?: string;
+}
 
 export interface DebtSummary {
   totalDebt: number;
