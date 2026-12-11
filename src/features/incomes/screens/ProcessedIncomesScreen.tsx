@@ -106,7 +106,10 @@ export const ProcessedIncomesScreen: React.FC = () => {
                       >
                         {item.isSplitted
                           ? t('income.table.all')
-                          : t('income.table.one')}
+                          : (() => {
+                              const env = envelopes.find((e) => e.id === item.envelopeId);
+                              return env?.name ? t(env.name) : t('income.table.one');
+                            })()}
                       </Text>
                     </View>
                   </>

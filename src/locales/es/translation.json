@@ -121,9 +121,17 @@
     },
     "delete_month": {
       "button": "Eliminar mes",
+      "short_button": "Eliminar",
       "confirm_title": "Eliminar mes procesado",
       "confirm_message": "¿Está seguro de que desea eliminar todos los registros del mes {{month}}/{{year}}? Esta acción no se puede deshacer.",
       "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "reprocess_month": {
+      "button": "Reprocesar mes",
+      "confirm_title": "Reprocesar mes",
+      "confirm_message": "¿Desea reprocesar el mes {{month}}/{{year}}? Se rehacerá el procesamiento del mes y se volverán a crear los gastos fijos eliminados, manteniendo los existentes y los movimientos manuales.",
+      "confirm": "Reprocesar",
       "cancel": "Cancelar"
     }
   },
@@ -649,7 +657,9 @@
       "deleted_all": "¡Ingresos eliminados con éxito!",
       "deleted_month": "¡Mes eliminado con éxito!",
       "error_delete_all": "Error al eliminar ingresos",
-      "error_delete_month": "Error al eliminar el mes"
+      "error_delete_month": "Error al eliminar el mes",
+      "reprocessed_month": "¡Mes reprocesado con éxito!",
+      "error_reprocess_month": "Error al reprocesar el mes"
     },
     "envelopes": {
       "created": "¡Sobre creado con éxito!",

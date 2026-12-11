@@ -214,3 +214,31 @@ export function useDeleteProcessedIncomesByMonth() {
     },
   });
 }
+
+export function useReprocessMonth() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  return useMutation({
+    mutationFn: ({ year, month }: { year: number; month: number }) =>
+      apiService.reprocessMonth({ year, month }),
+    onSuccess: () => {
+      showToast(t('notifications.processed_incomes.reprocessed_month'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
+      queryClient.invalidateQueries({ queryKey: ['processed-incomes-month'] });
+      queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+      queryClient.invalidateQueries({ queryKey: ['debts'] });
+      queryClient.invalidateQueries({ queryKey: ['goals-cumulative'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'notifications.processed_incomes.error_reprocess_month';
+      showToast(t(msg), 'error');
+    },
+  });
+}

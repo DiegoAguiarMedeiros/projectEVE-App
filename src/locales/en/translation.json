@@ -121,9 +121,17 @@
     },
     "delete_month": {
       "button": "Delete month",
+      "short_button": "Delete",
       "confirm_title": "Delete processed month",
       "confirm_message": "Are you sure you want to delete all entries for {{month}}/{{year}}? This action cannot be undone.",
       "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "reprocess_month": {
+      "button": "Reprocess month",
+      "confirm_title": "Reprocess month",
+      "confirm_message": "Do you want to reprocess {{month}}/{{year}}? The month will be reprocessed and any deleted fixed expenses will be recreated, keeping existing bills and manual transactions.",
+      "confirm": "Reprocess",
       "cancel": "Cancel"
     }
   },
@@ -647,7 +655,9 @@
       "deleted_all": "Incomes removed successfully!",
       "deleted_month": "Month removed successfully!",
       "error_delete_all": "Error removing incomes",
-      "error_delete_month": "Error removing month"
+      "error_delete_month": "Error removing month",
+      "reprocessed_month": "Month reprocessed successfully!",
+      "error_reprocess_month": "Error reprocessing month"
     },
     "envelopes": {
       "created": "Envelope created successfully!",

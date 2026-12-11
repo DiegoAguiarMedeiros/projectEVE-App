@@ -122,9 +122,17 @@
     },
     "delete_month": {
       "button": "Deletar mês",
+      "short_button": "Deletar",
       "confirm_title": "Deletar mês processado",
       "confirm_message": "Tem certeza que deseja deletar todos os lançamentos do mês {{month}}/{{year}}? Esta ação não pode ser desfeita.",
       "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "reprocess_month": {
+      "button": "Reprocessar mês",
+      "confirm_title": "Reprocessar mês",
+      "confirm_message": "Deseja reprocessar o mês {{month}}/{{year}}? O processamento do mês será refeito e as contas fixas deletadas serão recriadas, mantendo as contas existentes e os lançamentos manuais.",
+      "confirm": "Reprocessar",
       "cancel": "Cancelar"
     }
   },
@@ -650,7 +658,9 @@
       "deleted_all": "Lançamentos removidos com sucesso!",
       "deleted_month": "Mês removido com sucesso!",
       "error_delete_all": "Erro ao remover lançamentos",
-      "error_delete_month": "Erro ao remover o mês"
+      "error_delete_month": "Erro ao remover o mês",
+      "reprocessed_month": "Mês reprocessado com sucesso!",
+      "error_reprocess_month": "Erro ao reprocessar o mês"
     },
     "envelopes": {
       "created": "Envelope criado com sucesso!",

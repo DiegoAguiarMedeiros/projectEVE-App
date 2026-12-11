@@ -211,6 +211,9 @@ export const deleteAllIncomes = (ids: string[]) =>
 export const processAll = (payload: { month: number; year: number }) =>
   api.post('/processed-incomes/process-all', payload);
 
+export const reprocessMonth = (payload: { month: number; year: number }) =>
+  api.post('/processed-incomes/reprocess', payload);
+
 export const processIncome = (payload: ProcessedIncomesPayload) =>
   api.post<ProcessedIncomesResponse>('/processed-incomes', payload);
 

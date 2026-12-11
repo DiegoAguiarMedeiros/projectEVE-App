@@ -12,7 +12,11 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
-import { useDeleteProcessedIncomesByMonth, useProcessedIncomesMonth } from 'src/hooks/useApi';
+import {
+  useDeleteProcessedIncomesByMonth,
+  useProcessedIncomesMonth,
+  useReprocessMonth,
+} from 'src/hooks/useApi';
 import { Month } from 'src/types';
 
 export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
@@ -23,9 +27,11 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
   const { month, year, setMonth, setYear } = useSelectedMonthYearStore();
   const { data: processedData = {} } = useProcessedIncomesMonth();
   const deleteByMonthMutation = useDeleteProcessedIncomesByMonth();
+  const reprocessMonthMutation = useReprocessMonth();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
+  const [confirmReprocessVisible, setConfirmReprocessVisible] = useState(false);
 
   const months = [
     t('months.january'),
@@ -47,11 +53,11 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
     .sort((a, b) => a - b);
 
   const currentYear = new Date().getFullYear();
-  const yearRangeStart = processedYears.length > 0 ? Math.min(processedYears[0], currentYear - 1) : currentYear - 1;
+  const yearRangeStart = processedYears.length > 0 ? processedYears[0] : year;
   const yearRangeEnd =
     processedYears.length > 0
-      ? Math.max(processedYears[processedYears.length - 1] + 1, currentYear + 1)
-      : currentYear + 1;
+      ? Math.max(processedYears[processedYears.length - 1] + 1, currentYear)
+      : year;
 
   const allYears = Array.from(
     { length: yearRangeEnd - yearRangeStart + 1 },
@@ -63,9 +69,11 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
   };
 
   const isSelectedMonthProcessed = isMonthProcessed(year, month);
+  const isPrevDisabled = disabled || (year <= yearRangeStart && month === 1);
+  const isNextDisabled = disabled || (year >= yearRangeEnd && month === 12);
 
   const handlePrevMonth = () => {
-    if (disabled) return;
+    if (isPrevDisabled) return;
     if (month === 1) {
       setMonth(12);
       setYear(year - 1);
@@ -75,7 +83,7 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
   };
 
   const handleNextMonth = () => {
-    if (disabled) return;
+    if (isNextDisabled) return;
     if (month === 12) {
       setMonth(1);
       setYear(year + 1);
@@ -87,14 +95,14 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
   return (
     <View style={[styles.container, disabled && { opacity: 0.45 }]}>
       <TouchableOpacity
-        disabled={disabled}
+        disabled={isPrevDisabled}
         onPress={handlePrevMonth}
         style={styles.arrowBtn}
       >
         <MaterialIcons
           name="chevron-left"
           size={24}
-          color={disabled ? colors.text.disabled : colors.text.primary}
+          color={isPrevDisabled ? colors.text.disabled : colors.text.primary}
         />
       </TouchableOpacity>
 
@@ -124,14 +132,14 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
       </TouchableOpacity>
 
       <TouchableOpacity
-        disabled={disabled}
+        disabled={isNextDisabled}
         onPress={handleNextMonth}
         style={styles.arrowBtn}
       >
         <MaterialIcons
           name="chevron-right"
           size={24}
-          color={disabled ? colors.text.disabled : colors.text.primary}
+          color={isNextDisabled ? colors.text.disabled : colors.text.primary}
         />
       </TouchableOpacity>
 
@@ -241,40 +249,130 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
               })}
             </View>
 
-            {/* Delete Processed Month Button */}
+            {/* Reprocess & Delete Processed Month Buttons (70% / 30%) */}
             <View style={[styles.divider, { backgroundColor: colors.divider }]} />
-            <TouchableOpacity
-              disabled={!isSelectedMonthProcessed}
-              onPress={() => setConfirmDeleteVisible(true)}
-              style={[
-                styles.deleteMonthBtn,
-                {
-                  borderColor: isSelectedMonthProcessed
-                    ? colors.error.main
-                    : colors.border,
-                  opacity: isSelectedMonthProcessed ? 1 : 0.4,
-                },
-              ]}
-            >
-              <MaterialIcons
-                name="delete-outline"
-                size={18}
-                color={isSelectedMonthProcessed ? colors.error.main : colors.text.disabled}
-              />
-              <Text
-                style={{
-                  color: isSelectedMonthProcessed
-                    ? colors.error.main
-                    : colors.text.disabled,
-                  fontWeight: '700',
-                  marginLeft: 6,
-                }}
+            <View style={styles.monthActionsRow}>
+              <TouchableOpacity
+                disabled={!isSelectedMonthProcessed || reprocessMonthMutation.isPending}
+                onPress={() => setConfirmReprocessVisible(true)}
+                style={[
+                  styles.monthActionBtn,
+                  styles.reprocessMonthBtn,
+                  {
+                    borderColor: isSelectedMonthProcessed
+                      ? colors.primary.main
+                      : colors.border,
+                    opacity: isSelectedMonthProcessed ? 1 : 0.4,
+                  },
+                ]}
               >
-                {t('overview.delete_month.button')} {months[month - 1]}/{year}
-              </Text>
-            </TouchableOpacity>
+                <MaterialIcons
+                  name="refresh"
+                  size={16}
+                  color={isSelectedMonthProcessed ? colors.primary.main : colors.text.disabled}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: isSelectedMonthProcessed
+                      ? colors.primary.main
+                      : colors.text.disabled,
+                    fontWeight: '700',
+                    fontSize: 13,
+                    marginLeft: 6,
+                  }}
+                >
+                  {t('overview.reprocess_month.button')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                disabled={!isSelectedMonthProcessed || deleteByMonthMutation.isPending}
+                onPress={() => setConfirmDeleteVisible(true)}
+                style={[
+                  styles.monthActionBtn,
+                  styles.deleteMonthBtn,
+                  {
+                    borderColor: isSelectedMonthProcessed
+                      ? colors.error.main
+                      : colors.border,
+                    opacity: isSelectedMonthProcessed ? 1 : 0.4,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: isSelectedMonthProcessed
+                      ? colors.error.main
+                      : colors.text.disabled,
+                    fontWeight: '700',
+                    fontSize: 13,
+                  }}
+                >
+                  {t('overview.delete_month.short_button')}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </TouchableOpacity>
+      </Modal>
+
+      {/* Confirm Reprocess Month Dialog */}
+      <Modal
+        visible={confirmReprocessVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmReprocessVisible(false)}
+      >
+        <View style={styles.backdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.background.paper, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.confirmTitle, { color: colors.text.primary }]}>
+              {t('overview.reprocess_month.confirm_title')}
+            </Text>
+            <Text style={[styles.confirmMsg, { color: colors.text.secondary }]}>
+              {t('overview.reprocess_month.confirm_message', { month, year })}
+            </Text>
+            <View style={styles.confirmActions}>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { borderColor: colors.border }]}
+                onPress={() => setConfirmReprocessVisible(false)}
+              >
+                <Text style={{ color: colors.text.primary, fontWeight: '600' }}>
+                  {t('overview.reprocess_month.cancel')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.confirmDeleteBtn, { backgroundColor: colors.primary.main }]}
+                disabled={reprocessMonthMutation.isPending}
+                onPress={() => {
+                  reprocessMonthMutation.mutate(
+                    { year, month },
+                    {
+                      onSuccess: () => {
+                        setConfirmReprocessVisible(false);
+                        setModalVisible(false);
+                      },
+                    }
+                  );
+                }}
+              >
+                {reprocessMonthMutation.isPending ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={{ color: '#FFF', fontWeight: '700' }}>
+                    {t('overview.reprocess_month.confirm')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       </Modal>
 
       {/* Confirm Delete Month Dialog */}
@@ -396,7 +494,7 @@ const styles = StyleSheet.create({
   },
   monthCell: {
     width: '31%',
-    paddingVertical: 12,
+    height: 44,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
@@ -415,13 +513,25 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: 16,
   },
-  deleteMonthBtn: {
+  monthActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  monthActionBtn: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
+    paddingHorizontal: 8,
+  },
+  reprocessMonthBtn: {
+    flex: 7,
+  },
+  deleteMonthBtn: {
+    flex: 3,
   },
   confirmTitle: {
     fontSize: 17,
