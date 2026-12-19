@@ -26,6 +26,9 @@
     "web": {
       "bundler": "metro"
     },
+    "plugins": [
+      ["./plugins/withGradleVersion", "8.14.9"]
+    ],
     "extra": {
       "eas": {
         "projectId": "3938ae67-f262-424a-937f-200f02715ab8"
