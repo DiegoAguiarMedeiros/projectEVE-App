@@ -102,6 +102,14 @@
       "invalid_period": "Período inválido",
       "cannot_transfer_to_self": "Você não pode transferir para si mesmo",
       "recipient_not_group_member": "O destinatário não é membro do grupo"
+    },
+    "bill_split": {
+      "invalid_amount": "O valor da divisão deve ser maior que zero.",
+      "invalid_participant": "Participante inválido para divisão.",
+      "cannot_split_with_self": "Você não pode dividir a conta consigo mesmo.",
+      "duplicate_participant": "Membro duplicado na divisão.",
+      "participant_not_member": "O participante precisa ser membro aceito do grupo.",
+      "exceeds_total": "A soma das partes ultrapassa o valor total da transação."
     }
   },
   "nav": {
@@ -185,7 +193,8 @@
         "Pix": "Pix",
         "Ticket": "Boleto",
         "Reallocation": "Realocação",
-        "DirectDebit": "Débito em Conta"
+        "DirectDebit": "Débito em Conta",
+        "GroupTransfer": "Transferir para membro"
       },
       "status": {
         "paid": "Pago",
@@ -888,7 +897,9 @@
       "history_title": "Histórico de transferências",
       "empty": "Nenhuma transferência neste grupo.",
       "sent_to_label": "Enviado para {{name}}",
-      "received_from_label": "Recebido de {{name}}"
+      "received_from_label": "Recebido de {{name}}",
+      "recipient_label": "Destinatário",
+      "select_recipient_error": "Selecione um membro destinatário."
     },
     "feedback": {
       "created": "Grupo criado com sucesso!",
@@ -936,7 +947,9 @@
       "invite_accepted_title": "Convite aceito",
       "invite_rejected_title": "Convite recusado",
       "item_shared_title": "Novo item compartilhado",
-      "transfer_received_title": "Transferência recebida"
+      "transfer_received_title": "Transferência recebida",
+      "bill_split_received_title": "Conta dividida recebida",
+      "bill_split_paid_title": "Conta dividida paga"
     }
   },
   "notifications_panel": {
@@ -965,7 +978,9 @@
       "group_invite_accepted": "{{responderName}} entrou no grupo \"{{groupName}}\".",
       "group_invite_rejected": "{{responderName}} recusou o convite para \"{{groupName}}\".",
       "item_shared": "{{senderName}} compartilhou {{resourceType}} \"{{resourceLabel}}\" em \"{{groupName}}\".",
-      "group_transfer_received": "{{senderName}} transferiu {{amount}} para você em \"{{groupName}}\". Distribua em Minha Renda."
+      "group_transfer_received": "{{senderName}} transferiu {{amount}} para você em \"{{groupName}}\". Distribua em Minha Renda.",
+      "bill_split_received": "{{ownerName}} dividiu \"{{description}}\" com você ({{amount}}) no envelope {{envelope}}.",
+      "bill_split_paid": "{{participantName}} marcou \"{{description}}\" como paga e {{amount}} entrou no seu envelope."
     }
   },
   "cards_page": {
@@ -983,5 +998,22 @@
     "empty_title": "Nenhum cartão cadastrado",
     "empty_subtitle": "Cadastre seus cartões de crédito ou débito nas configurações para acompanhar as transações por cartão.",
     "go_to_settings": "Ir para configurações"
+  },
+  "bill_split": {
+    "toggle_label": "Dividir conta com membros do grupo",
+    "modes": {
+      "equal": "Igual",
+      "percentage": "Porcentagem (%)",
+      "fixed": "Valor fixo"
+    },
+    "your_share": "Sua parte",
+    "hint": "A conta aparecerá automaticamente no envelope correspondente de cada membro. Quando marcarem como paga, o valor entrará no seu envelope.",
+    "badge_owner": "Dividida • {{paid}}/{{total}} pago",
+    "badge_participant": "Dividida por {{name}}",
+    "validation": {
+      "select_member": "Selecione pelo menos um membro para dividir.",
+      "invalid_amount": "Todos os valores divididos devem ser maiores que zero.",
+      "exceeds_total": "A soma das partes não pode ultrapassar o valor total da conta."
+    }
   }
 }

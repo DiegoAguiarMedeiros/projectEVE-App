@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -36,6 +38,8 @@ import {
   hexWithAlpha,
   translateTransactionDescription,
 } from 'src/utils/format';
+
+const CARD_GAP = 14;
 
 export const GroupMemberSharedScreen: React.FC<{ route: any }> = ({ route }) => {
   const { t } = useTranslation();
@@ -182,6 +186,38 @@ export const GroupMemberSharedScreen: React.FC<{ route: any }> = ({ route }) => 
   );
 
   const cardWidth = Math.min(windowWidth * 0.72, 270);
+  const snapInterval = cardWidth + CARD_GAP;
+  const sidePadding = (windowWidth - cardWidth) / 2;
+  const envelopeCarouselRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (sharedEnvelopes.length > 0 && activeEnvIdx >= sharedEnvelopes.length) {
+      setActiveEnvIdx(0);
+      envelopeCarouselRef.current?.scrollTo({ x: 0, animated: false });
+    }
+  }, [sharedEnvelopes.length, activeEnvIdx]);
+
+  const handleEnvelopeMomentumEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>
+  ) => {
+    if (sharedEnvelopes.length === 0) return;
+    const offsetX = e.nativeEvent.contentOffset.x;
+    const nextIndex = Math.min(
+      Math.max(Math.round(offsetX / snapInterval), 0),
+      sharedEnvelopes.length - 1
+    );
+    if (nextIndex !== activeEnvIdx) {
+      setActiveEnvIdx(nextIndex);
+    }
+  };
+
+  const handleSelectEnvelope = (idx: number) => {
+    setActiveEnvIdx(idx);
+    envelopeCarouselRef.current?.scrollTo({
+      x: idx * snapInterval,
+      animated: true,
+    });
+  };
 
   return (
     <View
@@ -338,16 +374,31 @@ export const GroupMemberSharedScreen: React.FC<{ route: any }> = ({ route }) => 
               (sharedEnvelopes.length > 0 ? (
                 <View style={{ gap: 12 }}>
                   <ScrollView
+                    ref={envelopeCarouselRef}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingVertical: 6 }}
+                    decelerationRate="fast"
+                    snapToInterval={snapInterval}
+                    snapToAlignment="start"
+                    disableIntervalMomentum
+                    onMomentumScrollEnd={handleEnvelopeMomentumEnd}
+                    style={{ marginHorizontal: -16 }}
+                    contentContainerStyle={{
+                      paddingHorizontal: sidePadding,
+                      paddingTop: 10,
+                      paddingBottom: 14,
+                    }}
                   >
                     {sharedEnvelopes.map((env, idx) => (
                       <TouchableOpacity
                         key={env.id}
                         activeOpacity={0.9}
-                        onPress={() => setActiveEnvIdx(idx)}
-                        style={{ width: cardWidth }}
+                        onPress={() => handleSelectEnvelope(idx)}
+                        style={{
+                          width: cardWidth,
+                          marginRight:
+                            idx < sharedEnvelopes.length - 1 ? CARD_GAP : 0,
+                        }}
                       >
                         <RealEnvelopeCard
                           envelope={env}

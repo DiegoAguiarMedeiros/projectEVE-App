@@ -16,11 +16,14 @@ import {
   useUpdateTransactions,
 } from 'src/features/transactions/api/useTransactionsApi';
 import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
+import { useGroups, useTransferGroupFunds } from 'src/features/groups/api/useGroupsApi';
+import { useUser } from 'src/features/profile/api/useProfileApi';
 import {
   allPaymentMethod,
   filterCardsByPaymentMethod,
   PaymentMethod,
   Transactions,
+  TransactionSplitInput,
   TransactionsStatus,
 } from 'src/types';
 import { fCurrency, translateTransactionDescription } from 'src/utils/format';
@@ -71,8 +74,45 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   const createMutation = useCreateTransactions();
   const updateMutation = useUpdateTransactions();
   const deleteMutation = useDeleteTransactions();
+  const transferMutation = useTransferGroupFunds();
   const { data: creditCardsData } = useListCreditCards();
   const creditCards = useMemo(() => creditCardsData?.data ?? [], [creditCardsData?.data]);
+  const { data: groups = [] } = useGroups();
+  const { data: currentUser } = useUser();
+
+  const memberOptions = useMemo(() => {
+    const list: Array<{
+      key: string;
+      groupId: string;
+      groupName: string;
+      userId: string;
+      name: string;
+    }> = [];
+    for (const group of groups) {
+      for (const member of group.members ?? []) {
+        if (member.status === 'accepted' && member.userId !== currentUser?.id) {
+          list.push({
+            key: `${group.id}::${member.userId}`,
+            groupId: group.id,
+            groupName: group.name,
+            userId: member.userId,
+            name: member.name,
+          });
+        }
+      }
+    }
+    return list;
+  }, [groups, currentUser?.id]);
+
+  const [isGroupTransfer, setIsGroupTransfer] = useState(false);
+  const [selectedMemberKey, setSelectedMemberKey] = useState('');
+  const [errMember, setErrMember] = useState<string | null>(null);
+
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitMode, setSplitMode] = useState<'equal' | 'percentage' | 'fixed'>('equal');
+  const [selectedSplitKeys, setSelectedSplitKeys] = useState<string[]>([]);
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
+  const [errSplit, setErrSplit] = useState<string | null>(null);
 
   const [description, setDescription] = useState('');
   const [entries, setEntries] = useState<EntryDraft[]>([
@@ -128,6 +168,14 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         ]);
       }
       setStatus(data?.status ?? 'transaction.status.pending');
+      setIsGroupTransfer(false);
+      setSelectedMemberKey('');
+      setErrMember(null);
+      setSplitEnabled(false);
+      setSplitMode('equal');
+      setSelectedSplitKeys([]);
+      setSplitValues({});
+      setErrSplit(null);
       setErrDesc(null);
       setErrAmount(null);
     }
@@ -181,7 +229,146 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     );
   };
 
+  const canTransferToMember = !data && memberOptions.length > 0 && entries.length === 1;
+
+  const computedSplits = useMemo(() => {
+    if (!splitEnabled || selectedSplitKeys.length === 0 || totalAmount <= 0) {
+      return [] as Array<{
+        key: string;
+        groupId: string;
+        participantUserId: string;
+        name: string;
+        amount: number;
+        percentage: number;
+      }>;
+    }
+    const count = selectedSplitKeys.length + 1;
+    return selectedSplitKeys
+      .map((key) => {
+        const member = memberOptions.find((m) => m.key === key);
+        if (!member) return null;
+        let shareAmount = 0;
+        let sharePct = 0;
+        if (splitMode === 'equal') {
+          sharePct = Math.round((100 / count) * 100) / 100;
+          shareAmount = Math.round((totalAmount / count) * 100) / 100;
+        } else if (splitMode === 'percentage') {
+          const pct = Number(splitValues[key] || 0);
+          sharePct = Number.isNaN(pct) ? 0 : Math.round(pct * 100) / 100;
+          shareAmount = Math.round(((totalAmount * sharePct) / 100) * 100) / 100;
+        } else {
+          const amt = Number(splitValues[key] || 0);
+          shareAmount = Number.isNaN(amt) ? 0 : Math.round(amt * 100) / 100;
+          sharePct =
+            totalAmount > 0
+              ? Math.round((shareAmount / totalAmount) * 100 * 100) / 100
+              : 0;
+        }
+        return {
+          key,
+          groupId: member.groupId,
+          participantUserId: member.userId,
+          name: member.name,
+          amount: shareAmount,
+          percentage: sharePct,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [splitEnabled, selectedSplitKeys, totalAmount, splitMode, splitValues, memberOptions]);
+
+  const totalParticipantsShare = useMemo(
+    () => Math.round(computedSplits.reduce((sum, s) => sum + s.amount, 0) * 100) / 100,
+    [computedSplits]
+  );
+  const ownerShareAmount = Math.max(
+    0,
+    Math.round((totalAmount - totalParticipantsShare) * 100) / 100
+  );
+  const ownerSharePct =
+    totalAmount > 0
+      ? Math.max(0, Math.round((ownerShareAmount / totalAmount) * 100 * 100) / 100)
+      : 0;
+
+  const handleToggleSplitEnabled = (val: boolean) => {
+    setSplitEnabled(val);
+    setErrSplit(null);
+    if (val && selectedSplitKeys.length === 0 && memberOptions.length === 1) {
+      setSelectedSplitKeys([memberOptions[0].key]);
+    }
+  };
+
+  const handleToggleSplitMember = (key: string) => {
+    setErrSplit(null);
+    setSelectedSplitKeys((prev) => {
+      const next = prev.includes(key)
+        ? prev.filter((k) => k !== key)
+        : [...prev, key];
+      if (splitMode === 'percentage' && next.length > 0) {
+        const defaultPct = String(Math.round((100 / (next.length + 1)) * 100) / 100);
+        setSplitValues((vals) => {
+          const updated = { ...vals };
+          for (const k of next) {
+            if (!updated[k]) updated[k] = defaultPct;
+          }
+          return updated;
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleChangeSplitMode = (mode: 'equal' | 'percentage' | 'fixed') => {
+    setSplitMode(mode);
+    setErrSplit(null);
+    if (selectedSplitKeys.length > 0) {
+      const count = selectedSplitKeys.length + 1;
+      const nextVals: Record<string, string> = {};
+      for (const k of selectedSplitKeys) {
+        if (mode === 'percentage') {
+          nextVals[k] = String(Math.round((100 / count) * 100) / 100);
+        } else if (mode === 'fixed' && totalAmount > 0) {
+          nextVals[k] = String(Math.round((totalAmount / count) * 100) / 100);
+        }
+      }
+      setSplitValues(nextVals);
+    }
+  };
+
   const handleSubmit = async () => {
+    if (isGroupTransfer) {
+      const val = Number(entries[0]?.amount);
+      if (!entries[0]?.amount.trim() || Number.isNaN(val) || val <= 0) {
+        setErrAmount(t('envelope.validation.amount_required'));
+        return;
+      }
+      setErrAmount(null);
+
+      const selectedMember = memberOptions.find((m) => m.key === selectedMemberKey);
+      if (!selectedMember) {
+        setErrMember(t('groups.transfer.select_recipient_error'));
+        return;
+      }
+      setErrMember(null);
+
+      try {
+        await transferMutation.mutateAsync({
+          groupId: selectedMember.groupId,
+          data: {
+            toUserId: selectedMember.userId,
+            fromEnvelopeId: envelopeId,
+            amount: val,
+            year: referenceYear ?? dayjs().year(),
+            month: referenceMonth ?? dayjs().month() + 1,
+            description: description.trim() || undefined,
+          },
+        });
+        onClose();
+      } catch {
+        // handled by mutation onError toast
+      }
+      return;
+    }
+
     if (!description.trim()) {
       setErrDesc(t('envelope.validation.description_required'));
       return;
@@ -196,6 +383,29 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       }
     }
     setErrAmount(null);
+
+    let splitsPayload: TransactionSplitInput[] | undefined;
+    if (!data && splitEnabled) {
+      if (selectedSplitKeys.length === 0) {
+        setErrSplit(t('bill_split.validation.select_member'));
+        return;
+      }
+      if (computedSplits.some((s) => s.amount <= 0)) {
+        setErrSplit(t('bill_split.validation.invalid_amount'));
+        return;
+      }
+      if (totalParticipantsShare > totalAmount) {
+        setErrSplit(t('bill_split.validation.exceeds_total'));
+        return;
+      }
+      setErrSplit(null);
+      splitsPayload = computedSplits.map((s) => ({
+        groupId: s.groupId,
+        participantUserId: s.participantUserId,
+        amount: s.amount,
+        percentage: s.percentage,
+      }));
+    }
 
     const formattedEntries = entries.map((entry) => {
       const isCardMethod =
@@ -255,6 +465,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           referenceMonth,
           type: 'Debit',
           ...(supportsEntries ? { entries: formattedEntries } : {}),
+          ...(splitsPayload && splitsPayload.length > 0 ? { splits: splitsPayload } : {}),
         });
       }
       onClose();
@@ -300,7 +511,11 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       }
       onSubmit={handleSubmit}
       submitLabel={data ? t('common.save') : t('common.add')}
-      loading={createMutation.isPending || updateMutation.isPending}
+      loading={
+        createMutation.isPending ||
+        updateMutation.isPending ||
+        transferMutation.isPending
+      }
       onDelete={data ? handleDelete : undefined}
       deleteLoading={deleteMutation.isPending}
     >
@@ -376,11 +591,17 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           </Text>
           <View style={styles.chipsWrap}>
             {availableMethods.map((m) => {
-              const active = entry.paymentMethod === m;
+              const active = !(isGroupTransfer && idx === 0) && entry.paymentMethod === m;
               return (
                 <TouchableOpacity
                   key={m}
-                  onPress={() => handleUpdateEntry(idx, 'paymentMethod', m)}
+                  onPress={() => {
+                    if (isGroupTransfer) {
+                      setIsGroupTransfer(false);
+                      setErrMember(null);
+                    }
+                    handleUpdateEntry(idx, 'paymentMethod', m);
+                  }}
                   style={[
                     styles.optionChip,
                     {
@@ -403,9 +624,95 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                 </TouchableOpacity>
               );
             })}
+            {canTransferToMember && idx === 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  setIsGroupTransfer(true);
+                  setSplitEnabled(false);
+                  setErrSplit(null);
+                  setErrDesc(null);
+                  setErrMember(null);
+                  if (!selectedMemberKey && memberOptions.length === 1) {
+                    setSelectedMemberKey(memberOptions[0].key);
+                  }
+                }}
+                style={[
+                  styles.optionChip,
+                  {
+                    backgroundColor: isGroupTransfer
+                      ? colors.primary.main
+                      : colors.background.paper,
+                    borderColor: isGroupTransfer
+                      ? colors.primary.main
+                      : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: isGroupTransfer ? '#FFF' : colors.text.primary,
+                    fontWeight: '600',
+                    fontSize: 12,
+                  }}
+                >
+                  {t('envelope.transaction.payment_method.GroupTransfer')}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
-          {(() => {
+          {isGroupTransfer && idx === 0 && (
+            <View style={{ marginTop: 12 }}>
+              <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+                {t('groups.transfer.recipient_label')}
+              </Text>
+              <View style={styles.chipsWrap}>
+                {memberOptions.map((member) => {
+                  const active = selectedMemberKey === member.key;
+                  return (
+                    <TouchableOpacity
+                      key={member.key}
+                      onPress={() => {
+                        setSelectedMemberKey(member.key);
+                        setErrMember(null);
+                      }}
+                      style={[
+                        styles.optionChip,
+                        {
+                          backgroundColor: active
+                            ? colors.primary.main
+                            : colors.background.paper,
+                          borderColor: active ? colors.primary.main : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: active ? '#FFF' : colors.text.primary,
+                          fontWeight: '600',
+                          fontSize: 12,
+                        }}
+                      >
+                        {groups.length > 1
+                          ? `${member.name} (${member.groupName})`
+                          : member.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {errMember && (
+                <Text style={{ color: colors.error.main, fontSize: 12, marginTop: 4 }}>
+                  {errMember}
+                </Text>
+              )}
+              <Text style={{ color: colors.text.secondary, fontSize: 12, marginTop: 8 }}>
+                {t('groups.transfer.explanation')}
+              </Text>
+            </View>
+          )}
+
+          {!(isGroupTransfer && idx === 0) && (() => {
             const entryCards = filterCardsByPaymentMethod(
               creditCards,
               entry.paymentMethod
@@ -467,7 +774,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         </View>
       ))}
 
-      {supportsEntries && (
+      {supportsEntries && !isGroupTransfer && (
         <TouchableOpacity
           onPress={handleAddEntry}
           style={[
@@ -480,6 +787,211 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             {t('common.add')}
           </Text>
         </TouchableOpacity>
+      )}
+
+      {!data && !isGroupTransfer && memberOptions.length > 0 && (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 14,
+            backgroundColor: colors.background.neutral,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text.primary }}>
+              {t('bill_split.toggle_label')}
+            </Text>
+            <Switch
+              value={splitEnabled}
+              onValueChange={handleToggleSplitEnabled}
+              trackColor={{ false: colors.divider, true: colors.primary.light }}
+              thumbColor={splitEnabled ? colors.primary.main : '#FFF'}
+            />
+          </View>
+
+          {splitEnabled && (
+            <View style={{ marginTop: 12, gap: 10 }}>
+              <View style={styles.chipsWrap}>
+                {(['equal', 'percentage', 'fixed'] as const).map((mode) => {
+                  const active = splitMode === mode;
+                  return (
+                    <TouchableOpacity
+                      key={mode}
+                      onPress={() => handleChangeSplitMode(mode)}
+                      style={[
+                        styles.optionChip,
+                        {
+                          backgroundColor: active
+                            ? colors.primary.main
+                            : colors.background.paper,
+                          borderColor: active ? colors.primary.main : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: active ? '#FFF' : colors.text.primary,
+                          fontWeight: '600',
+                          fontSize: 12,
+                        }}
+                      >
+                        {t(`bill_split.modes.${mode}`)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={styles.chipsWrap}>
+                {memberOptions.map((member) => {
+                  const active = selectedSplitKeys.includes(member.key);
+                  return (
+                    <TouchableOpacity
+                      key={member.key}
+                      onPress={() => handleToggleSplitMember(member.key)}
+                      style={[
+                        styles.optionChip,
+                        {
+                          backgroundColor: active
+                            ? colors.primary.main
+                            : colors.background.paper,
+                          borderColor: active ? colors.primary.main : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: active ? '#FFF' : colors.text.primary,
+                          fontWeight: '600',
+                          fontSize: 12,
+                        }}
+                      >
+                        {groups.length > 1
+                          ? `${member.name} (${member.groupName})`
+                          : member.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {selectedSplitKeys.map((key) => {
+                const member = memberOptions.find((m) => m.key === key);
+                const computed = computedSplits.find((s) => s.key === key);
+                if (!member) return null;
+                return (
+                  <View
+                    key={key}
+                    style={{
+                      backgroundColor: colors.background.paper,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      padding: 10,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '700',
+                          color: colors.text.primary,
+                        }}
+                      >
+                        {member.name}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '700',
+                          color: colors.primary.main,
+                        }}
+                      >
+                        {fCurrency(computed?.amount ?? 0)} ({computed?.percentage ?? 0}%)
+                      </Text>
+                    </View>
+                    {splitMode === 'percentage' && (
+                      <View style={{ marginTop: 8 }}>
+                        <FormInput
+                          label="%"
+                          keyboardType="numeric"
+                          value={splitValues[key] ?? ''}
+                          onChangeText={(txt) => {
+                            setSplitValues((prev) => ({ ...prev, [key]: txt }));
+                            setErrSplit(null);
+                          }}
+                        />
+                      </View>
+                    )}
+                    {splitMode === 'fixed' && (
+                      <View style={{ marginTop: 8 }}>
+                        <CurrencyInput
+                          label={t('envelope.transaction.amount')}
+                          value={splitValues[key] ?? ''}
+                          onChange={(val) => {
+                            setSplitValues((prev) => ({ ...prev, [key]: val }));
+                            setErrSplit(null);
+                          }}
+                        />
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+
+              {selectedSplitKeys.length > 0 && totalAmount > 0 && (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingTop: 6,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.divider,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, color: colors.text.secondary }}>
+                    {t('bill_split.your_share')}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: colors.text.primary,
+                    }}
+                  >
+                    {fCurrency(ownerShareAmount)} ({ownerSharePct}%)
+                  </Text>
+                </View>
+              )}
+
+              {errSplit && (
+                <Text style={{ color: colors.error.main, fontSize: 12 }}>
+                  {errSplit}
+                </Text>
+              )}
+
+              <Text style={{ color: colors.text.secondary, fontSize: 11 }}>
+                {t('bill_split.hint')}
+              </Text>
+            </View>
+          )}
+        </View>
       )}
 
       {exceedsBalance && (

@@ -107,6 +107,29 @@ export interface TransactionEntry {
   creditCardName?: string;
 }
 
+export interface TransactionSplitInput {
+  groupId: string;
+  participantUserId: string;
+  amount: number;
+  percentage?: number;
+}
+
+export interface TransactionSplitParticipant {
+  id: string;
+  participantUserId: string;
+  participantName: string;
+  amount: number;
+  percentage?: number | null;
+  status: "pending" | "paid";
+  paidAt?: string | null;
+}
+
+export interface TransactionSplitInfo {
+  role: "owner" | "participant";
+  ownerName?: string;
+  participants?: TransactionSplitParticipant[];
+}
+
 export interface Transactions {
   id: string;
   creditCardId?: string;
@@ -122,9 +145,12 @@ export interface Transactions {
   status: TransactionsStatus;
   isTranslatable?: boolean;
   entries?: TransactionEntry[];
+  splitInfo?: TransactionSplitInfo;
 }
 
-export interface TransactionsPost extends Omit<Transactions, "id"> {}
+export interface TransactionsPost extends Omit<Transactions, "id"> {
+  splits?: TransactionSplitInput[];
+}
 
 export interface TransactionsUpdateStatus {
   id: string;
@@ -332,7 +358,9 @@ export type NotificationType =
   | "group_invite_accepted"
   | "group_invite_rejected"
   | "item_shared"
-  | "group_transfer_received";
+  | "group_transfer_received"
+  | "bill_split_received"
+  | "bill_split_paid";
 
 export interface NotificationItem {
   id: string;

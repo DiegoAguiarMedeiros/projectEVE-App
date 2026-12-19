@@ -90,6 +90,36 @@ export function formatNotificationContent(
         }),
       };
     }
+    case 'bill_split_received': {
+      const ownerName = parts[0] || item.metadata?.ownerName || '';
+      const description = parts[1] || item.metadata?.description || '';
+      const rawAmount = parts[2] ?? item.metadata?.amount ?? 0;
+      const envName = parts[3] || '';
+      return {
+        title:
+          translatedTitle || t('groups.notifications.bill_split_received_title'),
+        body: t('notifications_panel.messages.bill_split_received', {
+          ownerName,
+          description,
+          amount: fCurrency(rawAmount) || String(rawAmount),
+          envelope: envName ? t(envName) : '',
+        }),
+      };
+    }
+    case 'bill_split_paid': {
+      const participantName = parts[0] || item.metadata?.participantName || '';
+      const description = parts[1] || item.metadata?.description || '';
+      const rawAmount = parts[2] ?? item.metadata?.amount ?? 0;
+      return {
+        title:
+          translatedTitle || t('groups.notifications.bill_split_paid_title'),
+        body: t('notifications_panel.messages.bill_split_paid', {
+          participantName,
+          description,
+          amount: fCurrency(rawAmount) || String(rawAmount),
+        }),
+      };
+    }
     default:
       return {
         title: translatedTitle,
@@ -134,6 +164,18 @@ export function getNotificationIconConfig(
     case 'group_transfer_received':
       return {
         iconName: 'payments',
+        bgColor: colors.success.lighter,
+        iconColor: colors.success.main,
+      };
+    case 'bill_split_received':
+      return {
+        iconName: 'call-split',
+        bgColor: colors.info.lighter,
+        iconColor: colors.info.dark,
+      };
+    case 'bill_split_paid':
+      return {
+        iconName: 'check-circle',
         bgColor: colors.success.lighter,
         iconColor: colors.success.main,
       };

@@ -17,14 +17,12 @@ import {
   useGroupInvitations,
   useGroups,
   useGroupShares,
-  useGroupTransfers,
   useRemoveGroupMember,
   useRespondGroupInvitation,
   useRevokeGroupShare,
 } from 'src/features/groups/api/useGroupsApi';
 import { CreateGroupModal } from 'src/features/groups/components/CreateGroupModal';
 import { InviteMemberModal } from 'src/features/groups/components/InviteMemberModal';
-import { GroupTransferModal } from 'src/features/groups/components/GroupTransferModal';
 import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import { SharedEnvelopeTransactionsModal } from 'src/features/groups/components/SharedEnvelopeTransactionsModal';
 import {
@@ -74,7 +72,6 @@ export const GroupsScreen: React.FC<{ navigation: any; route?: any }> = ({
   const [editingGroup, setEditingGroup] = useState<GroupDTO | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
   const [viewingEnvelopeShare, setViewingEnvelopeShare] =
     useState<HydratedGroupShareDTO | null>(null);
 
@@ -108,7 +105,6 @@ export const GroupsScreen: React.FC<{ navigation: any; route?: any }> = ({
     year,
     month
   );
-  const { data: transfers = [] } = useGroupTransfers(activeGroup?.id ?? '');
 
   const isOwner = activeGroup?.ownerId === user?.id;
 
@@ -132,8 +128,7 @@ export const GroupsScreen: React.FC<{ navigation: any; route?: any }> = ({
 
   const subTabs = [
     { label: t('groups.tabs.shared'), index: 0, icon: 'folder-shared' as const },
-    { label: t('groups.tabs.transfers'), index: 1, icon: 'swap-horiz' as const },
-    { label: t('groups.tabs.members'), index: 2, icon: 'groups' as const },
+    { label: t('groups.tabs.members'), index: 1, icon: 'groups' as const },
   ];
 
   const renderSharedItem = (item: HydratedGroupShareDTO, hideDivider: boolean) => {
@@ -796,95 +791,6 @@ export const GroupsScreen: React.FC<{ navigation: any; route?: any }> = ({
                 {activeTab === 1 && (
                   <View style={{ gap: 12 }}>
                     <AppButton
-                      title={t('groups.transfer.button')}
-                      onPress={() => setTransferOpen(true)}
-                    />
-
-                    <View
-                      style={[
-                        styles.card,
-                        {
-                          backgroundColor: colors.background.paper,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[styles.cardTitle, { color: colors.text.primary }]}
-                      >
-                        {t('groups.transfer.history_title')}
-                      </Text>
-                      {transfers.length === 0 ? (
-                        <Text
-                          style={[
-                            styles.emptyText,
-                            { color: colors.text.secondary },
-                          ]}
-                        >
-                          {t('groups.transfer.empty')}
-                        </Text>
-                      ) : (
-                        transfers.map((tr, idx) => {
-                          const isSent = tr.fromUserId === user?.id;
-                          return (
-                            <ItemRow
-                              key={tr.id}
-                              hideDivider={idx === transfers.length - 1}
-                              avatarBg={
-                                isSent
-                                  ? colors.error.lighter
-                                  : colors.success.lighter
-                              }
-                              avatarIcon={
-                                isSent ? 'arrow-upward' : 'arrow-downward'
-                              }
-                              avatarIconColor={
-                                isSent
-                                  ? colors.error.main
-                                  : colors.success.main
-                              }
-                              title={tr.description}
-                              subtitle={
-                                <Text
-                                  style={{
-                                    fontSize: 11,
-                                    color: colors.text.secondary,
-                                  }}
-                                >
-                                  {isSent
-                                    ? t('groups.transfer.sent_to_label', {
-                                        name: tr.toUserName || '',
-                                      })
-                                    : t('groups.transfer.received_from_label', {
-                                        name: tr.fromUserName || '',
-                                      })}{' '}
-                                  • {fDate(tr.createdAt)}
-                                </Text>
-                              }
-                              amount={
-                                <Text
-                                  style={{
-                                    fontSize: 14,
-                                    fontWeight: '800',
-                                    color: isSent
-                                      ? colors.error.main
-                                      : colors.success.main,
-                                  }}
-                                >
-                                  {isSent ? '−' : '+'} {fCurrency(tr.amount)}
-                                </Text>
-                              }
-                            />
-                          );
-                        })
-                      )}
-                    </View>
-                  </View>
-                )}
-
-                {activeTab === 2 && (
-                  <View style={{ gap: 12 }}>
-                    <AppButton
                       title={t('groups.members.invite_button')}
                       onPress={() => setInviteOpen(true)}
                     />
@@ -1021,14 +927,6 @@ export const GroupsScreen: React.FC<{ navigation: any; route?: any }> = ({
             visible={shareOpen}
             onClose={() => setShareOpen(false)}
             defaultGroupId={activeGroup.id}
-          />
-          <GroupTransferModal
-            visible={transferOpen}
-            onClose={() => setTransferOpen(false)}
-            group={activeGroup}
-            currentUserId={user?.id}
-            year={year}
-            month={month}
           />
         </>
       )}
