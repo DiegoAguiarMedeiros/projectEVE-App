@@ -150,30 +150,6 @@ const MainHeaderBar: React.FC<{
 
       <View style={styles.rightActions}>
         <TouchableOpacity
-          testID="header-notifications-btn"
-          onPress={() => navigation.navigate('Notifications')}
-          style={styles.iconBtn}
-        >
-          <MaterialIcons
-            name="notifications-none"
-            size={24}
-            color={colors.text.primary}
-          />
-          {unreadCount > 0 && (
-            <View
-              style={[
-                styles.unreadBadge,
-                { backgroundColor: colors.error.main },
-              ]}
-            >
-              <Text style={styles.unreadBadgeText}>
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
           onPress={() => navigation.navigate('Profile')}
           style={styles.iconBtn}
         >
@@ -210,6 +186,7 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   const { data: totalIncomes } = useTotalIncomes();
   const { data: processedIncomesMonths } = useProcessedIncomesMonth();
+  const { data: unreadCount = 0 } = useUnreadNotificationsCount();
   const { hasDebts } = useHasDebts();
   const { hasGoals } = useHasGoals();
 
@@ -323,6 +300,13 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
       onPress: () => navigateTab('GroupsTab'),
     },
     {
+      key: 'Notifications',
+      label: t('notifications_panel.title'),
+      icon: 'notifications-none',
+      badge: unreadCount,
+      onPress: () => navigation.navigate('Notifications'),
+    },
+    {
       key: 'SettingsTab',
       label: t('nav.settings'),
       icon: 'settings',
@@ -421,7 +405,21 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
           options={{
             tabBarLabel: t('nav.menu'),
             tabBarIcon: ({ color, size }) => (
-              <MaterialIcons name="menu" size={size} color={color} />
+              <View>
+                <MaterialIcons name="menu" size={size} color={color} />
+                {unreadCount > 0 && (
+                  <View
+                    style={[
+                      styles.unreadBadge,
+                      { backgroundColor: colors.error.main, top: -3, right: -7 },
+                    ]}
+                  >
+                    <Text style={styles.unreadBadgeText}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
+              </View>
             ),
           }}
         />

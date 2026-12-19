@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -41,10 +43,20 @@ function getCardColor(card?: CreditCards | null): string {
   return card.color || FLAG_COLORS[card.flag] || '#1877F2';
 }
 
+const CARD_GAP = 12;
+
 export const CardsScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const { width: windowWidth } = useWindowDimensions();
   const { month, year } = useSelectedMonthYearStore();
+
+  const cardWidth = Math.min(windowWidth * 0.72, 270);
+  const snapInterval = cardWidth + CARD_GAP;
+  const sidePadding = (windowWidth - cardWidth) / 2;
+
+  const carouselRef = useRef<ScrollView>(null);
+  const hasInitializedScroll = useRef(false);
 
   const { data: cardsRes, isLoading } = useListCreditCards();
   const cards = cardsRes?.data ?? [];
@@ -57,8 +69,42 @@ export const CardsScreen: React.FC = () => {
   useEffect(() => {
     if (activeIdx >= cards.length && cards.length > 0) {
       setActiveIdx(0);
+      carouselRef.current?.scrollTo({ x: 0, animated: false });
     }
   }, [cards.length, activeIdx]);
+
+  const handleCarouselContentSizeChange = () => {
+    if (!hasInitializedScroll.current && cards.length > 0) {
+      hasInitializedScroll.current = true;
+      const safeIndex = Math.min(Math.max(activeIdx, 0), cards.length - 1);
+      carouselRef.current?.scrollTo({
+        x: safeIndex * snapInterval,
+        animated: false,
+      });
+    }
+  };
+
+  const handleCarouselMomentumEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>
+  ) => {
+    if (cards.length === 0) return;
+    const offsetX = e.nativeEvent.contentOffset.x;
+    const nextIndex = Math.min(
+      Math.max(Math.round(offsetX / snapInterval), 0),
+      cards.length - 1
+    );
+    if (nextIndex !== activeIdx) {
+      setActiveIdx(nextIndex);
+    }
+  };
+
+  const handleSelectCard = (idx: number) => {
+    setActiveIdx(idx);
+    carouselRef.current?.scrollTo({
+      x: idx * snapInterval,
+      animated: true,
+    });
+  };
 
   const activeCard = cards[activeIdx] ?? null;
   const activeColor = getCardColor(activeCard);
@@ -71,7 +117,6 @@ export const CardsScreen: React.FC = () => {
   );
 
   const transactions = txRes?.data ?? [];
-  const cardWidth = Math.min(Dimensions.get('window').width * 0.78, 290);
 
   if (isLoading) {
     return (
@@ -114,11 +159,21 @@ export const CardsScreen: React.FC = () => {
       style={{ flex: 1, backgroundColor: colors.background.default }}
       contentContainerStyle={{ paddingBottom: 28 }}
     >
-      {/* Horizontal card carousel */}
+      {/* Horizontal card carousel (identical snap behavior to EnvelopesScreen) */}
       <ScrollView
+        ref={carouselRef}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 14, gap: 12 }}
+        decelerationRate="fast"
+        snapToInterval={snapInterval}
+        snapToAlignment="start"
+        disableIntervalMomentum
+        onMomentumScrollEnd={handleCarouselMomentumEnd}
+        onContentSizeChange={handleCarouselContentSizeChange}
+        contentContainerStyle={{
+          paddingHorizontal: sidePadding,
+          paddingVertical: 14,
+        }}
       >
         {cards.map((card, idx) => {
           const isActive = idx === activeIdx;
@@ -134,12 +189,13 @@ export const CardsScreen: React.FC = () => {
           return (
             <TouchableOpacity
               key={card.id}
-              activeOpacity={0.88}
-              onPress={() => setActiveIdx(idx)}
+              activeOpacity={0.9}
+              onPress={() => handleSelectCard(idx)}
               style={[
                 styles.creditCard,
                 {
                   width: cardWidth,
+                  marginRight: idx < cards.length - 1 ? CARD_GAP : 0,
                   backgroundColor: bg,
                   opacity: isActive ? 1 : 0.78,
                   borderWidth: isActive ? 2 : 1,

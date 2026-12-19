@@ -19,6 +19,7 @@ export interface SideMenuItem {
   label: string;
   icon: keyof typeof MaterialIcons.glyphMap;
   locked?: boolean;
+  badge?: number;
   onPress: () => void;
 }
 
@@ -54,7 +55,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
             styles.drawer,
             {
               backgroundColor: colors.background.paper,
-              borderLeftColor: colors.border,
+              borderRightColor: colors.border,
               paddingTop: insets.top + 12,
               paddingBottom: insets.bottom + 16,
             },
@@ -124,6 +125,18 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                   >
                     {item.label}
                   </Text>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <View
+                      style={[
+                        styles.badge,
+                        { backgroundColor: colors.error.main },
+                      ]}
+                    >
+                      <Text style={styles.badgeText}>
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </Text>
+                    </View>
+                  )}
                 </TouchableOpacity>
               );
             })}
@@ -138,7 +151,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -148,10 +161,10 @@ const styles = StyleSheet.create({
     width: 280,
     maxWidth: '82%',
     height: '100%',
-    borderLeftWidth: 1,
+    borderRightWidth: 1,
     elevation: 16,
     shadowColor: '#000',
-    shadowOffset: { width: -4, height: 0 },
+    shadowOffset: { width: 4, height: 0 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
   },
@@ -185,5 +198,18 @@ const styles = StyleSheet.create({
   itemLabel: {
     fontSize: 15,
     flex: 1,
+  },
+  badge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });
