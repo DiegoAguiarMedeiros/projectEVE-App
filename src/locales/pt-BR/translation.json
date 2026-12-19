@@ -78,6 +78,30 @@
       "not_distributed": "Os envelopes precisam estar 100% distribuídos antes de prosseguir",
       "below_minimum_percentage": "A porcentagem é menor que o mínimo necessário para cobrir as contas fixas deste envelope",
       "cannot_be_deleted": "Os envelopes de Dívidas e Metas não podem ser excluídos"
+    },
+    "groups": {
+      "not_found": "Grupo não encontrado",
+      "not_member": "Você não é membro deste grupo",
+      "not_owner": "Apenas o dono do grupo pode realizar esta ação",
+      "user_not_found": "Nenhum usuário cadastrado com este e-mail",
+      "cannot_invite_self": "Você não pode convidar a si mesmo",
+      "already_member_or_invited": "Este usuário já é membro ou já foi convidado",
+      "invitation_not_found": "Convite não encontrado",
+      "resource_not_found": "Item não encontrado",
+      "share_not_found": "Compartilhamento não encontrado",
+      "invalid_transfer": "Transferência inválida",
+      "insufficient_funds": "Saldo insuficiente no envelope de origem",
+      "name_required": "O nome do grupo é obrigatório",
+      "invalid_email": "E-mail inválido",
+      "invalid_user": "Usuário inválido",
+      "owner_cannot_leave": "O dono não pode sair do grupo. Exclua o grupo.",
+      "invalid_resource_type": "Tipo de item inválido",
+      "cannot_share_with_self": "Você não pode compartilhar consigo mesmo",
+      "target_not_member": "O destinatário não é membro do grupo",
+      "amount_must_be_positive": "O valor deve ser maior que zero",
+      "invalid_period": "Período inválido",
+      "cannot_transfer_to_self": "Você não pode transferir para si mesmo",
+      "recipient_not_group_member": "O destinatário não é membro do grupo"
     }
   },
   "nav": {
@@ -88,7 +112,10 @@
     "debts": "Dívidas",
     "settings": "Configurações",
     "collapse": "Recolher menu",
-    "expand": "Expandir menu"
+    "expand": "Expandir menu",
+    "groups": "Grupos",
+    "cards": "Cartões",
+    "menu": "Menu"
   },
   "account": {
     "notification": "Notificação",
@@ -251,7 +278,9 @@
       "one": "Um",
       "all_loaded": "Todas as rendas foram carregadas",
       "total": "Total processado"
-    }
+    },
+    "pending_allocation": "Aguardando distribuição",
+    "pending_allocation_hint": "Esta renda veio de uma transferência de grupo. Escolha se deseja dividir entre todos os envelopes ou enviar para um envelope específico."
   },
   "user": {
     "title": "Usuários",
@@ -741,5 +770,218 @@
     "title": "Página não encontrada",
     "description": "Desculpe, não conseguimos encontrar a página que você está procurando. Talvez você tenha digitado o endereço errado.",
     "go_home": "Ir para o início"
+  },
+  "group": {
+    "transfer": {
+      "sent_to": "Transferência p/ {{name}}"
+    }
+  },
+  "groups": {
+    "title": "Grupos",
+    "subtitle": "Compartilhe envelopes, contas e transfira fundos entre membros.",
+    "create_button": "Criar grupo",
+    "create_title": "Novo grupo",
+    "edit_title": "Editar grupo",
+    "my_groups": "Meus grupos",
+    "members_count": "{{count}} membro(s)",
+    "empty_title": "Você ainda não participa de nenhum grupo",
+    "empty_subtitle": "Crie um grupo e convide pessoas pelo e-mail.",
+    "fields": {
+      "name": "Nome do grupo",
+      "description": "Descrição (opcional)"
+    },
+    "roles": {
+      "owner": "Dono",
+      "member": "Membro"
+    },
+    "status": {
+      "pending": "Convite pendente",
+      "accepted": "Ativo",
+      "rejected": "Recusado"
+    },
+    "tabs": {
+      "shared": "Compartilhados",
+      "transfers": "Transferências",
+      "members": "Membros"
+    },
+    "resource_types": {
+      "envelope": "Envelopes",
+      "transaction": "Transação",
+      "fixed_expense": "Conta fixa",
+      "debt": "Dívidas",
+      "goal": "Metas",
+      "budget": "Orçamento",
+      "income": "Minha Renda",
+      "credit_card": "Cartão"
+    },
+    "invitations": {
+      "pending_title": "Convites pendentes ({{count}})",
+      "invited_by": "Convidado por {{name}}",
+      "accept": "Aceitar",
+      "decline": "Recusar"
+    },
+    "members": {
+      "invite_button": "Convidar por e-mail",
+      "invite_title": "Convidar membro",
+      "invite_subtitle": "A pessoa precisa ter uma conta. Ela receberá uma notificação para aceitar o convite.",
+      "send_invite": "Enviar convite",
+      "leave": "Sair do grupo",
+      "remove": "Remover",
+      "email_placeholder": "exemplo@email.com"
+    },
+    "share": {
+      "action": "Compartilhar",
+      "button": "Compartilhar item",
+      "modal_title": "Compartilhar com grupo",
+      "no_groups_hint": "Você ainda não participa de nenhum grupo. Crie um grupo na página Grupos.",
+      "select_group": "Grupo",
+      "resource_type": "Tipo de item",
+      "select_item": "Item",
+      "no_items_of_type": "Nenhum item deste tipo encontrado.",
+      "who_can_view": "Quem pode visualizar",
+      "all_members": "Todos do grupo",
+      "specific_members": "Membros específicos",
+      "no_other_members": "Não há outros membros ativos neste grupo.",
+      "active_shares": "Compartilhamentos ativos",
+      "confirm": "Compartilhar",
+      "shared_with_me_title": "Compartilhados comigo",
+      "my_shares_title": "Meus compartilhamentos",
+      "empty_shared_with_me": "Nada foi compartilhado com você neste grupo ainda.",
+      "empty_my_shares": "Você ainda não compartilhou nenhum item neste grupo.",
+      "filter_by_member": "Membro",
+      "used_percentage": "Utilizado",
+      "envelope_transactions_count": "Transações do mês ({{count}})",
+      "shared_with_person": "Com {{name}}",
+      "shared_by": "Compartilhado por {{name}}",
+      "items_shared_count": "{{count}} item(ns) compartilhado(s)",
+      "all_envelopes": "Todos os envelopes",
+      "all_debts": "Todas as dívidas",
+      "all_goals": "Todas as metas",
+      "section_not_shared": "Este usuário não compartilhou esta seção com você.",
+      "manage_button": "Gerenciar compartilhamentos",
+      "settings_subtitle": "Ative ou desative o que deseja compartilhar com o grupo ou com membros específicos.",
+      "audience_label": "Configurar visualização para",
+      "budget_desc": "Visão geral do mês, gráficos e próximos pagamentos",
+      "income_desc": "Rendas processadas do mês e total recebido",
+      "included_by_all": "Incluído em todos",
+      "select_members": "Usuários selecionados",
+      "envelope_detail_label": "Nível de detalhe do envelope",
+      "envelope_full": "Envelope e transações",
+      "envelope_summary_only": "Apenas resumo (entradas e saídas)",
+      "envelope_total_in": "Total de entradas",
+      "envelope_total_out": "Total de saídas",
+      "envelope_summary_notice": "Apenas o resumo de entradas e saídas deste envelope foi compartilhado (sem detalhamento de transações).",
+      "all_cards": "Todos os cartões",
+      "card_detail_label": "Nível de detalhe do cartão",
+      "card_full": "Cartão e transações",
+      "card_summary_only": "Apenas resumo (somente o cartão)",
+      "card_summary_notice": "Apenas o resumo deste cartão foi compartilhado (sem detalhamento de transações)."
+    },
+    "transfer": {
+      "button": "Transferir fundo",
+      "modal_title": "Transferir fundo para membro",
+      "explanation": "O valor sai do seu envelope como uma conta paga e entra em \"Minha Renda\" do destinatário, que escolhe como distribuí-lo.",
+      "recipient": "Destinatário",
+      "source_envelope": "Envelope de origem",
+      "description_placeholder": "Ex: Divisão do mercado",
+      "no_processed_envelopes": "Processe o mês selecionado para poder transferir saldo dos envelopes.",
+      "history_title": "Histórico de transferências",
+      "empty": "Nenhuma transferência neste grupo.",
+      "sent_to_label": "Enviado para {{name}}",
+      "received_from_label": "Recebido de {{name}}"
+    },
+    "feedback": {
+      "created": "Grupo criado com sucesso!",
+      "updated": "Grupo atualizado com sucesso!",
+      "deleted": "Grupo excluído com sucesso!",
+      "invited": "Convite enviado!",
+      "invitation_accepted": "Convite aceito!",
+      "invitation_rejected": "Convite recusado.",
+      "member_removed": "Membro removido do grupo.",
+      "shared": "Item compartilhado!",
+      "unshared": "Compartilhamento removido.",
+      "transfer_sent": "Transferência realizada!"
+    },
+    "modal": {
+      "create_title": "Novo grupo",
+      "edit_title": "Editar grupo",
+      "name_label": "Nome do grupo",
+      "name_placeholder": "Ex: Família",
+      "description_label": "Descrição (opcional)",
+      "description_placeholder": "Ex: Contas compartilhadas da casa"
+    },
+    "transfers": {
+      "modal_title": "Transferir fundo para membro",
+      "explanation": "O valor sai do seu envelope como uma conta paga e entra em \"Minha Renda\" do destinatário, que escolhe como distribuí-lo.",
+      "recipient_label": "Destinatário",
+      "select_recipient": "Selecione um destinatário",
+      "no_recipients": "Não há outros membros ativos neste grupo.",
+      "source_envelope_label": "Envelope de origem",
+      "description_optional": "Descrição (opcional)",
+      "description_placeholder": "Ex: Divisão do mercado"
+    },
+    "notifications": {
+      "created": "Grupo criado com sucesso!",
+      "updated": "Grupo atualizado com sucesso!",
+      "deleted": "Grupo excluído com sucesso!",
+      "member_invited": "Convite enviado!",
+      "invitation_accepted": "Convite aceito!",
+      "invitation_rejected": "Convite recusado.",
+      "left_group": "Você saiu do grupo.",
+      "member_removed": "Membro removido do grupo.",
+      "item_shared": "Item compartilhado!",
+      "share_revoked": "Compartilhamento removido.",
+      "transfer_sent": "Transferência realizada!",
+      "invite_title": "Convite para grupo",
+      "invite_accepted_title": "Convite aceito",
+      "invite_rejected_title": "Convite recusado",
+      "item_shared_title": "Novo item compartilhado",
+      "transfer_received_title": "Transferência recebida"
+    }
+  },
+  "notifications_panel": {
+    "title": "Notificações",
+    "unread_count": "{{count}} não lida(s)",
+    "mark_all_read": "Marcar todas como lidas",
+    "empty": "Você não tem notificações.",
+    "go_to_groups": "Ver grupos",
+    "types": {
+      "group_invite_title": "Convite para grupo",
+      "group_invite_body": "{{user}} convidou você para o grupo \"{{group}}\".",
+      "group_invite_accepted_title": "Convite aceito",
+      "group_invite_accepted_body": "{{user}} entrou no grupo \"{{group}}\".",
+      "group_invite_rejected_title": "Convite recusado",
+      "group_invite_rejected_body": "{{user}} recusou o convite para \"{{group}}\".",
+      "item_shared_title": "Novo item compartilhado",
+      "item_shared_body": "{{user}} compartilhou {{type}} \"{{item}}\" em \"{{group}}\".",
+      "transfer_received_title": "Transferência recebida",
+      "transfer_received_body": "{{user}} transferiu {{amount}} para você em \"{{group}}\". Distribua em Minha Renda."
+    },
+    "all_caught_up": "Tudo em dia!",
+    "all_marked_read": "Todas as notificações foram marcadas como lidas.",
+    "empty_title": "Sem notificações",
+    "messages": {
+      "group_invite": "{{inviterName}} convidou você para o grupo \"{{groupName}}\".",
+      "group_invite_accepted": "{{responderName}} entrou no grupo \"{{groupName}}\".",
+      "group_invite_rejected": "{{responderName}} recusou o convite para \"{{groupName}}\".",
+      "item_shared": "{{senderName}} compartilhou {{resourceType}} \"{{resourceLabel}}\" em \"{{groupName}}\".",
+      "group_transfer_received": "{{senderName}} transferiu {{amount}} para você em \"{{groupName}}\". Distribua em Minha Renda."
+    }
+  },
+  "cards_page": {
+    "types": {
+      "credit": "Crédito",
+      "debit": "Débito",
+      "both": "Crédito e Débito"
+    },
+    "closing_day": "Fecha dia {{day}}",
+    "due_day": "Vence dia {{day}}",
+    "transactions_count": "{{count}} transação(ões)",
+    "table": {
+      "envelope": "Envelope"
+    },
+    "empty_title": "Nenhum cartão cadastrado",
+    "empty_subtitle": "Cadastre seus cartões de crédito ou débito nas configurações para acompanhar as transações por cartão.",
+    "go_to_settings": "Ir para configurações"
   }
 }

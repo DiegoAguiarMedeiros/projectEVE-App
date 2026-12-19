@@ -77,6 +77,30 @@
       "not_distributed": "Los sobres deben estar distribuidos al 100% antes de continuar",
       "below_minimum_percentage": "El porcentaje es menor que el mínimo requerido para cubrir los gastos fijos de este sobre",
       "cannot_be_deleted": "Los sobres de Deudas y Metas no se pueden eliminar"
+    },
+    "groups": {
+      "not_found": "Grupo no encontrado",
+      "not_member": "No eres miembro de este grupo",
+      "not_owner": "Solo el dueño del grupo puede realizar esta acción",
+      "user_not_found": "No hay usuario registrado con este correo",
+      "cannot_invite_self": "No puedes invitarte a ti mismo",
+      "already_member_or_invited": "Este usuario ya es miembro o ya fue invitado",
+      "invitation_not_found": "Invitación no encontrada",
+      "resource_not_found": "Elemento no encontrado",
+      "share_not_found": "Compartido no encontrado",
+      "invalid_transfer": "Transferencia inválida",
+      "insufficient_funds": "Saldo insuficiente en el sobre de origen",
+      "name_required": "El nombre del grupo es obligatorio",
+      "invalid_email": "Correo inválido",
+      "invalid_user": "Usuario inválido",
+      "owner_cannot_leave": "El dueño no puede salir del grupo. Elimina el grupo.",
+      "invalid_resource_type": "Tipo de elemento inválido",
+      "cannot_share_with_self": "No puedes compartir contigo mismo",
+      "target_not_member": "El destinatario no es miembro del grupo",
+      "amount_must_be_positive": "El monto debe ser mayor que cero",
+      "invalid_period": "Período inválido",
+      "cannot_transfer_to_self": "No puedes transferirte a ti mismo",
+      "recipient_not_group_member": "El destinatario no es miembro del grupo"
     }
   },
   "nav": {
@@ -87,7 +111,10 @@
     "debts": "Deudas",
     "settings": "Configuración",
     "collapse": "Contraer menú",
-    "expand": "Expandir menú"
+    "expand": "Expandir menú",
+    "groups": "Grupos",
+    "cards": "Tarjetas",
+    "menu": "Menú"
   },
   "account": {
     "notification": "Notificación",
@@ -250,7 +277,9 @@
       "one": "Uno",
       "all_loaded": "Todos los ingresos cargados",
       "total": "Total procesado"
-    }
+    },
+    "pending_allocation": "Pendiente de distribución",
+    "pending_allocation_hint": "Este ingreso proviene de una transferencia de grupo. Elige si quieres dividirlo entre todos los sobres o enviarlo a un sobre específico."
   },
   "user": {
     "title": "Usuarios",
@@ -740,5 +769,218 @@
     "title": "Página no encontrada",
     "description": "Lo sentimos, no encontramos la página que buscas. Quizás escribiste mal la dirección.",
     "go_home": "Ir al inicio"
+  },
+  "group": {
+    "transfer": {
+      "sent_to": "Transferencia a {{name}}"
+    }
+  },
+  "groups": {
+    "title": "Grupos",
+    "subtitle": "Comparte sobres y cuentas, y transfiere fondos entre miembros.",
+    "create_button": "Crear grupo",
+    "create_title": "Nuevo grupo",
+    "edit_title": "Editar grupo",
+    "my_groups": "Mis grupos",
+    "members_count": "{{count}} miembro(s)",
+    "empty_title": "Aún no participas en ningún grupo",
+    "empty_subtitle": "Crea un grupo e invita personas por correo.",
+    "fields": {
+      "name": "Nombre del grupo",
+      "description": "Descripción (opcional)"
+    },
+    "roles": {
+      "owner": "Dueño",
+      "member": "Miembro"
+    },
+    "status": {
+      "pending": "Invitación pendiente",
+      "accepted": "Activo",
+      "rejected": "Rechazado"
+    },
+    "tabs": {
+      "shared": "Compartidos",
+      "transfers": "Transferencias",
+      "members": "Miembros"
+    },
+    "resource_types": {
+      "envelope": "Sobres",
+      "transaction": "Transacción",
+      "fixed_expense": "Cuenta fija",
+      "debt": "Deudas",
+      "goal": "Metas",
+      "budget": "Presupuesto",
+      "income": "Mis Ingresos",
+      "credit_card": "Tarjeta"
+    },
+    "invitations": {
+      "pending_title": "Invitaciones pendientes ({{count}})",
+      "invited_by": "Invitado por {{name}}",
+      "accept": "Aceptar",
+      "decline": "Rechazar"
+    },
+    "members": {
+      "invite_button": "Invitar por correo",
+      "invite_title": "Invitar miembro",
+      "invite_subtitle": "La persona debe tener una cuenta. Recibirá una notificación para aceptar la invitación.",
+      "send_invite": "Enviar invitación",
+      "leave": "Salir del grupo",
+      "remove": "Eliminar",
+      "email_placeholder": "ejemplo@correo.com"
+    },
+    "share": {
+      "action": "Compartir",
+      "button": "Compartir elemento",
+      "modal_title": "Compartir con grupo",
+      "no_groups_hint": "Aún no participas en ningún grupo. Crea uno en la página Grupos.",
+      "select_group": "Grupo",
+      "resource_type": "Tipo de elemento",
+      "select_item": "Elemento",
+      "no_items_of_type": "No se encontraron elementos de este tipo.",
+      "who_can_view": "Quién puede ver",
+      "all_members": "Todo el grupo",
+      "specific_members": "Miembros específicos",
+      "no_other_members": "No hay otros miembros activos en este grupo.",
+      "active_shares": "Compartidos activos",
+      "confirm": "Compartir",
+      "shared_with_me_title": "Compartidos conmigo",
+      "my_shares_title": "Mis compartidos",
+      "empty_shared_with_me": "Aún no se ha compartido nada contigo en este grupo.",
+      "empty_my_shares": "Aún no has compartido elementos en este grupo.",
+      "filter_by_member": "Miembro",
+      "used_percentage": "Utilizado",
+      "envelope_transactions_count": "Transacciones del mes ({{count}})",
+      "shared_with_person": "Con {{name}}",
+      "shared_by": "Compartido por {{name}}",
+      "items_shared_count": "{{count}} elemento(s) compartido(s)",
+      "all_envelopes": "Todos los sobres",
+      "all_debts": "Todas las deudas",
+      "all_goals": "Todas las metas",
+      "section_not_shared": "Este usuario no ha compartido esta sección contigo.",
+      "manage_button": "Gestionar compartidos",
+      "settings_subtitle": "Activa o desactiva lo que deseas compartir con el grupo o con miembros específicos.",
+      "audience_label": "Configurar visualización para",
+      "budget_desc": "Resumen mensual, gráficos y próximos pagos",
+      "income_desc": "Ingresos procesados del mes y total recibido",
+      "included_by_all": "Incluido en todos",
+      "select_members": "Usuarios seleccionados",
+      "envelope_detail_label": "Nivel de detalle del sobre",
+      "envelope_full": "Sobre y transacciones",
+      "envelope_summary_only": "Solo resumen (entradas y salidas)",
+      "envelope_total_in": "Total de entradas",
+      "envelope_total_out": "Total de salidas",
+      "envelope_summary_notice": "Solo se compartió el resumen de entradas y salidas de este sobre (sin detalle de transacciones).",
+      "all_cards": "Todas las tarjetas",
+      "card_detail_label": "Nivel de detalle de la tarjeta",
+      "card_full": "Tarjeta y transacciones",
+      "card_summary_only": "Solo resumen (solo la tarjeta)",
+      "card_summary_notice": "Solo se compartió el resumen de esta tarjeta (sin detalle de transacciones)."
+    },
+    "transfer": {
+      "button": "Transferir fondos",
+      "modal_title": "Transferir fondos a miembro",
+      "explanation": "El monto sale de tu sobre como una cuenta pagada y entra en \"Mis Ingresos\" del destinatario, que elige cómo distribuirlo.",
+      "recipient": "Destinatario",
+      "source_envelope": "Sobre de origen",
+      "description_placeholder": "Ej: División del supermercado",
+      "no_processed_envelopes": "Procesa el mes seleccionado para transferir saldo de los sobres.",
+      "history_title": "Historial de transferencias",
+      "empty": "No hay transferencias en este grupo.",
+      "sent_to_label": "Enviado a {{name}}",
+      "received_from_label": "Recibido de {{name}}"
+    },
+    "feedback": {
+      "created": "¡Grupo creado!",
+      "updated": "¡Grupo actualizado!",
+      "deleted": "¡Grupo eliminado!",
+      "invited": "¡Invitación enviada!",
+      "invitation_accepted": "¡Invitación aceptada!",
+      "invitation_rejected": "Invitación rechazada.",
+      "member_removed": "Miembro eliminado del grupo.",
+      "shared": "¡Elemento compartido!",
+      "unshared": "Compartido eliminado.",
+      "transfer_sent": "¡Transferencia realizada!"
+    },
+    "modal": {
+      "create_title": "Nuevo grupo",
+      "edit_title": "Editar grupo",
+      "name_label": "Nombre del grupo",
+      "name_placeholder": "Ej: Familia",
+      "description_label": "Descripción (opcional)",
+      "description_placeholder": "Ej: Cuentas compartidas del hogar"
+    },
+    "transfers": {
+      "modal_title": "Transferir fondos a miembro",
+      "explanation": "El monto sale de tu sobre como una cuenta pagada y entra en \"Mis Ingresos\" del destinatario, que elige cómo distribuirlo.",
+      "recipient_label": "Destinatario",
+      "select_recipient": "Selecciona un destinatario",
+      "no_recipients": "No hay otros miembros activos en este grupo.",
+      "source_envelope_label": "Sobre de origen",
+      "description_optional": "Descripción (opcional)",
+      "description_placeholder": "Ej: División del supermercado"
+    },
+    "notifications": {
+      "created": "¡Grupo creado!",
+      "updated": "¡Grupo actualizado!",
+      "deleted": "¡Grupo eliminado!",
+      "member_invited": "¡Invitación enviada!",
+      "invitation_accepted": "¡Invitación aceptada!",
+      "invitation_rejected": "Invitación rechazada.",
+      "left_group": "Saliste del grupo.",
+      "member_removed": "Miembro eliminado del grupo.",
+      "item_shared": "¡Elemento compartido!",
+      "share_revoked": "Compartido eliminado.",
+      "transfer_sent": "¡Transferencia realizada!",
+      "invite_title": "Invitación a grupo",
+      "invite_accepted_title": "Invitación aceptada",
+      "invite_rejected_title": "Invitación rechazada",
+      "item_shared_title": "Nuevo elemento compartido",
+      "transfer_received_title": "Transferencia recibida"
+    }
+  },
+  "notifications_panel": {
+    "title": "Notificaciones",
+    "unread_count": "{{count}} sin leer",
+    "mark_all_read": "Marcar todas como leídas",
+    "empty": "No tienes notificaciones.",
+    "go_to_groups": "Ver grupos",
+    "types": {
+      "group_invite_title": "Invitación a grupo",
+      "group_invite_body": "{{user}} te invitó al grupo \"{{group}}\".",
+      "group_invite_accepted_title": "Invitación aceptada",
+      "group_invite_accepted_body": "{{user}} se unió al grupo \"{{group}}\".",
+      "group_invite_rejected_title": "Invitación rechazada",
+      "group_invite_rejected_body": "{{user}} rechazó la invitación a \"{{group}}\".",
+      "item_shared_title": "Nuevo elemento compartido",
+      "item_shared_body": "{{user}} compartió {{type}} \"{{item}}\" en \"{{group}}\".",
+      "transfer_received_title": "Transferencia recibida",
+      "transfer_received_body": "{{user}} te transfirió {{amount}} en \"{{group}}\". Distribúyelo en Mis Ingresos."
+    },
+    "all_caught_up": "¡Todo al día!",
+    "all_marked_read": "Todas las notificaciones marcadas como leídas.",
+    "empty_title": "Sin notificaciones",
+    "messages": {
+      "group_invite": "{{inviterName}} te invitó al grupo \"{{groupName}}\".",
+      "group_invite_accepted": "{{responderName}} se unió al grupo \"{{groupName}}\".",
+      "group_invite_rejected": "{{responderName}} rechazó la invitación a \"{{groupName}}\".",
+      "item_shared": "{{senderName}} compartió {{resourceType}} \"{{resourceLabel}}\" en \"{{groupName}}\".",
+      "group_transfer_received": "{{senderName}} te transfirió {{amount}} en \"{{groupName}}\". Distribúyelo en Mis Ingresos."
+    }
+  },
+  "cards_page": {
+    "types": {
+      "credit": "Crédito",
+      "debit": "Débito",
+      "both": "Crédito y Débito"
+    },
+    "closing_day": "Cierra día {{day}}",
+    "due_day": "Vence día {{day}}",
+    "transactions_count": "{{count}} transacción(es)",
+    "table": {
+      "envelope": "Sobre"
+    },
+    "empty_title": "Ninguna tarjeta registrada",
+    "empty_subtitle": "Registra tus tarjetas de crédito o débito en configuración para ver las transacciones por tarjeta.",
+    "go_to_settings": "Ir a configuración"
   }
 }

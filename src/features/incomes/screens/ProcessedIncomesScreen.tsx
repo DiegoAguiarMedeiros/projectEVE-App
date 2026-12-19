@@ -3,7 +3,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
-import { useListEnvelopesWithAmount } from 'src/features/envelopes/api/useEnvelopesApi';
+import {
+  useListEnvelopes,
+  useListEnvelopesWithAmount,
+} from 'src/features/envelopes/api/useEnvelopesApi';
 import {
   useProcessedIncomes,
   useTotalProcessedIncomes,
@@ -11,14 +14,17 @@ import {
 import { ProcessedIncomeFormModal } from 'src/features/incomes/components/organisms/ProcessedIncomeFormModal';
 import { FloatingAddButton, ItemRow } from 'src/shared/ui';
 import { ProcessedIncomes } from 'src/types';
-import { fCurrency, fDate } from 'src/utils/format';
+import { fCurrency, fDate, hexWithAlpha } from 'src/utils/format';
 
 export const ProcessedIncomesScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { month, year } = useSelectedMonthYearStore();
 
-  const { data: envelopes = [] } = useListEnvelopesWithAmount(year, month);
+  const { data: envelopesWithAmount = [] } = useListEnvelopesWithAmount(year, month);
+  const { data: baseEnvelopes = [] } = useListEnvelopes();
+  const envelopes =
+    envelopesWithAmount.length > 0 ? envelopesWithAmount : baseEnvelopes;
   const { data: processedData } = useProcessedIncomes(year, month);
   const { data: totalProcessed } = useTotalProcessedIncomes(year, month);
 
@@ -72,65 +78,105 @@ export const ProcessedIncomesScreen: React.FC = () => {
               {t('income.table.empty')}
             </Text>
           ) : (
-            items.map((item, idx) => (
-              <ItemRow
-                key={item.id}
-                hideDivider={idx === items.length - 1}
-                avatarBg={colors.success.lighter}
-                avatarIcon="arrow-downward"
-                avatarIconColor={colors.success.main}
-                title={item.description}
-                subtitle={
-                  <>
-                    <Text
-                      style={{ fontSize: 12, color: colors.text.secondary }}
-                    >
-                      {fDate(
-                        `${item.year}-${String(item.month).padStart(2, '0')}-${String(
-                          item.day
-                        ).padStart(2, '0')}`
-                      )}
-                    </Text>
-                    <View
-                      style={[
-                        styles.statusChip,
-                        { borderColor: colors.info.main },
-                      ]}
-                    >
+            items.map((item, idx) => {
+              const isPending = item.isPendingAllocation === true;
+              return (
+                <ItemRow
+                  key={item.id}
+                  testID={`processed-income-row-${item.id}`}
+                  hideDivider={idx === items.length - 1}
+                  avatarBg={
+                    isPending ? colors.warning.lighter : colors.success.lighter
+                  }
+                  avatarIcon={isPending ? 'schedule' : 'arrow-downward'}
+                  avatarIconColor={
+                    isPending ? colors.warning.dark : colors.success.main
+                  }
+                  title={item.description}
+                  subtitle={
+                    <>
                       <Text
-                        style={{
-                          fontSize: 10,
-                          fontWeight: '700',
-                          color: colors.info.main,
-                        }}
+                        style={{ fontSize: 12, color: colors.text.secondary }}
                       >
-                        {item.isSplitted
-                          ? t('income.table.all')
-                          : (() => {
-                              const env = envelopes.find((e) => e.id === item.envelopeId);
-                              return env?.name ? t(env.name) : t('income.table.one');
-                            })()}
+                        {fDate(
+                          `${item.year}-${String(item.month).padStart(2, '0')}-${String(
+                            item.day
+                          ).padStart(2, '0')}`
+                        )}
                       </Text>
-                    </View>
-                  </>
-                }
-                amount={
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: '700',
-                      color: colors.success.main,
-                    }}
-                  >
-                    + {fCurrency(item.totalIncomeProcessed)}
-                  </Text>
-                }
-                onPress={() => {
-                  setEditing(item);
-                  setModalOpen(true);
-                }}
-              />
-            ))
+                      {isPending ? (
+                        <View
+                          testID={`pending-allocation-badge-${item.id}`}
+                          style={[
+                            styles.statusChip,
+                            {
+                              borderColor: colors.warning.main,
+                              backgroundColor: hexWithAlpha(
+                                colors.warning.main,
+                                0.16
+                              ),
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '700',
+                              color: colors.warning.dark,
+                            }}
+                          >
+                            {t('income.pending_allocation')}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View
+                          style={[
+                            styles.statusChip,
+                            { borderColor: colors.info.main },
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '700',
+                              color: colors.info.main,
+                            }}
+                          >
+                            {item.isSplitted
+                              ? t('income.table.all')
+                              : (() => {
+                                  const env = envelopes.find(
+                                    (e) => e.id === item.envelopeId
+                                  );
+                                  return env?.name
+                                    ? t(env.name)
+                                    : t('income.table.one');
+                                })()}
+                          </Text>
+                        </View>
+                      )}
+                    </>
+                  }
+                  amount={
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: '700',
+                        color: isPending
+                          ? colors.warning.dark
+                          : colors.success.main,
+                      }}
+                    >
+                      + {fCurrency(item.totalIncomeProcessed)}
+                    </Text>
+                  }
+                  onPress={() => {
+                    setEditing(item);
+                    setModalOpen(true);
+                  }}
+                />
+              );
+            })
           )}
         </View>
       </ScrollView>

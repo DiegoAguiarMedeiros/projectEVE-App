@@ -151,3 +151,34 @@ export function getInstallmentDate(
   const date = new Date(targetYear, targetMonth, clampedDay);
   return fDate(date);
 }
+
+const TRANSLATABLE_PREFIXES = [
+  'group.transfer.sent_to|',
+  'transfer.sent_to|',
+  'transfer.received_from|',
+  'deposit.salary|',
+];
+
+export function translateTransactionDescription(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  description: string,
+  isTranslatable?: boolean
+): string {
+  if (!description) return '';
+  const hasKnownPipePrefix = TRANSLATABLE_PREFIXES.some((prefix) =>
+    description.startsWith(prefix)
+  );
+  if (!isTranslatable && !hasKnownPipePrefix) {
+    return description;
+  }
+
+  if (description.includes('|')) {
+    const [key, ...rest] = description.split('|');
+    const arg = rest.join('|');
+    const resolvedName =
+      key === 'group.transfer.sent_to' ? arg : arg ? t(arg) : '';
+    return arg ? t(key, { name: resolvedName }) : t(key);
+  }
+
+  return t(description);
+}

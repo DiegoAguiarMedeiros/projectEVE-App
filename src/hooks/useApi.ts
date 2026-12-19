@@ -7,3 +7,5 @@ export * from 'src/features/goals/api/useGoalsApi';
 export * from 'src/features/debts/api/useDebtsApi';
 export * from 'src/features/settings/api/useSettingsApi';
 export * from 'src/features/budget/api/useBudgetApi';
+export * from 'src/features/notifications/api/useNotificationsApi';
+export * from 'src/features/groups/api/useGroupsApi';

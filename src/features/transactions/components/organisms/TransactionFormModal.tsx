@@ -23,7 +23,7 @@ import {
   Transactions,
   TransactionsStatus,
 } from 'src/types';
-import { fCurrency } from 'src/utils/format';
+import { fCurrency, translateTransactionDescription } from 'src/utils/format';
 
 export interface TransactionFormModalProps {
   visible: boolean;
@@ -93,7 +93,11 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      setDescription(data?.description ?? '');
+      setDescription(
+        data
+          ? translateTransactionDescription(t, data.description, data.isTranslatable)
+          : ''
+      );
       const fallbackMethod: PaymentMethod =
         data?.paymentMethod ?? 'envelope.transaction.payment_method.DebitCard';
       const defaultCardId = creditCards[0]?.id ?? '';
@@ -127,7 +131,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       setErrDesc(null);
       setErrAmount(null);
     }
-  }, [visible, data, creditCards, supportsEntries]);
+  }, [visible, data, creditCards, supportsEntries, t]);
 
   const availableMethods = allPaymentMethod.filter((m) => {
     if (m === 'envelope.transaction.payment_method.Reallocation') return false;
@@ -219,9 +223,13 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
     try {
       if (data) {
+        const unchangedTranslatable =
+          !!data.isTranslatable &&
+          description.trim() ===
+            translateTransactionDescription(t, data.description, data.isTranslatable);
         await updateMutation.mutateAsync({
           id: data.id,
-          description: description.trim(),
+          description: unchangedTranslatable ? data.description : description.trim(),
           amount: String(totalAmount),
           status,
           envelopeId,
@@ -231,7 +239,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           referenceYear: data.referenceYear ?? referenceYear,
           referenceMonth: data.referenceMonth ?? referenceMonth,
           type: data.type ?? 'Debit',
-          isTranslatable: data.isTranslatable,
+          isTranslatable: unchangedTranslatable,
           ...(supportsEntries ? { entries: formattedEntries } : {}),
         });
       } else {
@@ -285,7 +293,11 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     <BaseFormModal
       visible={visible}
       onClose={onClose}
-      title={data ? data.description : t('envelope.transaction.tabs.transaction')}
+      title={
+        data
+          ? translateTransactionDescription(t, data.description, data.isTranslatable)
+          : t('envelope.transaction.tabs.transaction')
+      }
       onSubmit={handleSubmit}
       submitLabel={data ? t('common.save') : t('common.add')}
       loading={createMutation.isPending || updateMutation.isPending}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { useAppTheme } from 'src/theme';
@@ -62,7 +63,9 @@ export const ProcessedIncomeFormModal: React.FC<
         setSelectedDate(new Date());
         setDayOnly(String(dayjs().date()));
       }
-      setIsSplitted(data ? !!data.isSplitted : true);
+      setIsSplitted(
+        data ? (data.isPendingAllocation ? true : !!data.isSplitted) : true
+      );
       setEnvelopeId(data?.envelopeId ?? '');
       setErrDesc(null);
       setErrAmount(null);
@@ -154,6 +157,30 @@ export const ProcessedIncomeFormModal: React.FC<
       }
       deleteLoading={deleteMutation.isPending}
     >
+      {data?.isPendingAllocation && (
+        <View
+          testID="pending-allocation-hint-banner"
+          style={[
+            styles.pendingBanner,
+            {
+              backgroundColor: colors.warning.lighter,
+              borderColor: colors.warning.main,
+            },
+          ]}
+        >
+          <MaterialIcons
+            name="info-outline"
+            size={18}
+            color={colors.warning.dark}
+            style={{ marginTop: 1 }}
+          />
+          <Text
+            style={[styles.pendingBannerText, { color: colors.warning.dark }]}
+          >
+            {t('income.pending_allocation_hint')}
+          </Text>
+        </View>
+      )}
       <FormInput
         testID="processed-income-description-input"
         label={t('income.table.headers.description')}
@@ -281,5 +308,21 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     marginBottom: 14,
+  },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  pendingBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
   },
 });

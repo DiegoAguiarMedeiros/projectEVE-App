@@ -31,6 +31,36 @@ export function useListTransactionsByEnvelope(
   });
 }
 
+export function useListTransactionsByCard(
+  cardId: string,
+  year: number,
+  month: number,
+  params?: GetAllParams
+) {
+  return useQuery({
+    queryKey: ['transactions', 'by-card', cardId, year, month, params],
+    queryFn: () =>
+      apiService
+        .listTransactionsByCard(cardId, year, month, {
+          page: 0,
+          pageSize: 100,
+          orderBy: 'date',
+          order: 'desc',
+          ...params,
+        })
+        .then((res) => res.data),
+    enabled: !!cardId,
+  });
+}
+
+export function useCardsMonthlySummary(year: number, month: number) {
+  return useQuery({
+    queryKey: ['transactions', 'cards-summary', year, month],
+    queryFn: () =>
+      apiService.getCardsMonthlySummary(year, month).then((res) => res.data),
+  });
+}
+
 export function useGetUpcomingPendingPayments(year: number, month: number) {
   return useQuery({
     queryKey: ['upcoming-pending', year, month],

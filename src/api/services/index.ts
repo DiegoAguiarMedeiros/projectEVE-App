@@ -116,6 +116,22 @@ export const listTransactionsByEnvelope = (
     { params }
   );
 
+export const listTransactionsByCard = (
+  cardId: string,
+  year: number,
+  month: number,
+  params?: GetAllParams
+) =>
+  api.get<Pagination<Transactions>>(
+    `/transactions/card/${year}/${month}/${cardId}`,
+    { params }
+  );
+
+export type CardsMonthlySummary = Record<string, { total: number; count: number }>;
+
+export const getCardsMonthlySummary = (year: number, month: number) =>
+  api.get<CardsMonthlySummary>(`/transactions/cards-summary/${year}/${month}`);
+
 export const getUpcomingPendingPayments = (params?: GetAllParams) =>
   api.get<Pagination<Transactions>>('/transactions/upcoming-pending', { params });
 

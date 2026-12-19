@@ -19,6 +19,7 @@ import {
   useHasGoals,
   useProcessedIncomesMonth,
   useTotalIncomes,
+  useUnreadNotificationsCount,
   useUser,
 } from 'src/hooks/useApi';
 import { useIncomeStore } from 'src/store/useIncomeStore';
@@ -46,6 +47,12 @@ import { ReallocationScreen } from 'src/features/envelopes/screens/ReallocationS
 import { ProcessedIncomesScreen } from 'src/features/incomes/screens/ProcessedIncomesScreen';
 import { GoalsScreen } from 'src/features/goals/screens/GoalsScreen';
 import { DebtsScreen } from 'src/features/debts/screens/DebtsScreen';
+import { GroupsScreen } from 'src/features/groups/screens/GroupsScreen';
+import { GroupMemberSharedScreen } from 'src/features/groups/screens/GroupMemberSharedScreen';
+import { GroupSharesSettingsScreen } from 'src/features/groups/screens/GroupSharesSettingsScreen';
+import { CardsScreen } from 'src/features/cards/screens/CardsScreen';
+import { SideMenuDrawer, SideMenuItem } from 'src/navigation/SideMenuDrawer';
+import { NotificationsScreen } from 'src/features/notifications/screens/NotificationsScreen';
 import { ProfileScreen } from 'src/features/profile/screens/ProfileScreen';
 
 const AuthStack = createNativeStackNavigator();
@@ -116,6 +123,7 @@ const MainHeaderBar: React.FC<{
   disableMonthPicker?: boolean;
 }> = ({ navigation, disableMonthPicker }) => {
   const { colors } = useAppTheme();
+  const { data: unreadCount = 0 } = useUnreadNotificationsCount();
 
   return (
     <View
@@ -142,6 +150,30 @@ const MainHeaderBar: React.FC<{
 
       <View style={styles.rightActions}>
         <TouchableOpacity
+          testID="header-notifications-btn"
+          onPress={() => navigation.navigate('Notifications')}
+          style={styles.iconBtn}
+        >
+          <MaterialIcons
+            name="notifications-none"
+            size={24}
+            color={colors.text.primary}
+          />
+          {unreadCount > 0 && (
+            <View
+              style={[
+                styles.unreadBadge,
+                { backgroundColor: colors.error.main },
+              ]}
+            >
+              <Text style={styles.unreadBadgeText}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
           onPress={() => navigation.navigate('Profile')}
           style={styles.iconBtn}
         >
@@ -164,6 +196,7 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const [activeTabName, setActiveTabName] = useState('BudgetTab');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const {
     month,
@@ -224,6 +257,78 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
       navigation.navigate('MainTabs', { screen: 'BudgetTab' });
     }
   }, [hasMonthProcessed, activeTabName, navigation]);
+
+  const EmptyMenuPlaceholder = () => null;
+
+  const navigateTab = (tabName: string) => {
+    navigation.navigate('MainTabs', { screen: tabName });
+  };
+
+  const sideMenuItems: SideMenuItem[] = [
+    {
+      key: 'BudgetTab',
+      label: t('nav.budget'),
+      icon: 'dashboard',
+      onPress: () => navigateTab('BudgetTab'),
+    },
+    {
+      key: 'EnvelopesTab',
+      label: t('nav.envelopes'),
+      icon: 'mail',
+      locked: !hasMonthProcessed,
+      onPress: () => {
+        if (!hasMonthProcessed) {
+          showToast(t('home.no_envelopes_month_not_processed'), 'warning');
+          return;
+        }
+        navigateTab('EnvelopesTab');
+      },
+    },
+    {
+      key: 'CardsTab',
+      label: t('nav.cards'),
+      icon: 'credit-card',
+      onPress: () => navigateTab('CardsTab'),
+    },
+    {
+      key: 'IncomesTab',
+      label: t('nav.incomes'),
+      icon: 'attach-money',
+      onPress: () => navigateTab('IncomesTab'),
+    },
+    ...(hasGoals
+      ? [
+          {
+            key: 'GoalsTab',
+            label: t('nav.goals'),
+            icon: 'savings' as const,
+            onPress: () => navigateTab('GoalsTab'),
+          },
+        ]
+      : []),
+    ...(hasDebts
+      ? [
+          {
+            key: 'DebtsTab',
+            label: t('nav.debts'),
+            icon: 'account-balance' as const,
+            onPress: () => navigateTab('DebtsTab'),
+          },
+        ]
+      : []),
+    {
+      key: 'GroupsTab',
+      label: t('nav.groups'),
+      icon: 'groups',
+      onPress: () => navigateTab('GroupsTab'),
+    },
+    {
+      key: 'SettingsTab',
+      label: t('nav.settings'),
+      icon: 'settings',
+      onPress: () => navigateTab('SettingsTab'),
+    },
+  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.default }}>
@@ -304,15 +409,39 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
           }}
         />
 
+        <Tab.Screen
+          name="MenuTab"
+          component={EmptyMenuPlaceholder}
+          listeners={{
+            tabPress: (e) => {
+              e.preventDefault();
+              setMenuOpen(true);
+            },
+          }}
+          options={{
+            tabBarLabel: t('nav.menu'),
+            tabBarIcon: ({ color, size }) => (
+              <MaterialIcons name="menu" size={size} color={color} />
+            ),
+          }}
+        />
+
+        <Tab.Screen
+          name="CardsTab"
+          component={CardsScreen}
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+          }}
+        />
+
         {hasGoals && (
           <Tab.Screen
             name="GoalsTab"
             component={GoalsScreen}
             options={{
-              tabBarLabel: t('nav.goals'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialIcons name="savings" size={size} color={color} />
-              ),
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
         )}
@@ -322,29 +451,37 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
             name="DebtsTab"
             component={DebtsScreen}
             options={{
-              tabBarLabel: t('nav.debts'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialIcons
-                  name="account-balance"
-                  size={size}
-                  color={color}
-                />
-              ),
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
         )}
 
         <Tab.Screen
+          name="GroupsTab"
+          component={GroupsScreen}
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+          }}
+        />
+
+        <Tab.Screen
           name="SettingsTab"
           component={SettingsScreen}
           options={{
-            tabBarLabel: t('nav.settings'),
-            tabBarIcon: ({ color, size }) => (
-              <MaterialIcons name="settings" size={size} color={color} />
-            ),
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
           }}
         />
       </Tab.Navigator>
+
+      <SideMenuDrawer
+        visible={menuOpen}
+        activeKey={activeTabName}
+        items={sideMenuItems}
+        onClose={() => setMenuOpen(false)}
+      />
     </View>
   );
 };
@@ -418,6 +555,21 @@ export const RootNavigator: React.FC = () => {
             options={{ title: t('envelope.transfer.title') }}
           />
           <AppStack.Screen
+            name="Notifications"
+            component={NotificationsScreen}
+            options={{ title: t('notifications_panel.title') }}
+          />
+          <AppStack.Screen
+            name="GroupMemberShared"
+            component={GroupMemberSharedScreen}
+            options={{ title: t('groups.tabs.shared') }}
+          />
+          <AppStack.Screen
+            name="GroupSharesSettings"
+            component={GroupSharesSettingsScreen}
+            options={{ title: t('groups.share.manage_button') }}
+          />
+          <AppStack.Screen
             name="Profile"
             component={ProfileScreen}
             options={{ title: t('profile.title') }}
@@ -465,5 +617,22 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     padding: 4,
+    position: 'relative',
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadBadgeText: {
+    color: '#FFF',
+    fontSize: 9,
+    fontWeight: '800',
   },
 });

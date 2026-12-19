@@ -20,6 +20,7 @@ import {
 } from 'src/features/debts/api/useDebtsApi';
 import { useListEnvelopesWithAmount } from 'src/features/envelopes/api/useEnvelopesApi';
 import { DebtFormModal } from 'src/features/debts/components/organisms/DebtFormModal';
+import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import { EvolutionLineChart, FloatingAddButton, ItemRow } from 'src/shared/ui';
 import { Debts } from 'src/types';
 import {
@@ -45,6 +46,7 @@ export const DebtsScreen: React.FC = () => {
   const [editingDebt, setEditingDebt] = useState<Debts | null>(null);
   const [installmentsDebt, setInstallmentsDebt] = useState<Debts | null>(null);
   const [evolutionDebt, setEvolutionDebt] = useState<Debts | null>(null);
+  const [sharingDebt, setSharingDebt] = useState<Debts | null>(null);
 
   const allItems = debtsData?.data ?? [];
 
@@ -540,6 +542,11 @@ export const DebtsScreen: React.FC = () => {
                   }
                   menuActions={[
                     {
+                      label: t('groups.share.action'),
+                      iconName: 'share',
+                      onPress: () => setSharingDebt(debt),
+                    },
+                    {
                       label: t('common.edit'),
                       iconName: 'edit',
                       onPress: () => {
@@ -587,6 +594,14 @@ export const DebtsScreen: React.FC = () => {
 
       {renderInstallmentsModal()}
       {renderDebtEvolutionModal()}
+
+      <ShareWithGroupModal
+        visible={Boolean(sharingDebt)}
+        onClose={() => setSharingDebt(null)}
+        resourceType="debt"
+        resourceId={sharingDebt?.id}
+        resourceLabel={sharingDebt?.description}
+      />
     </View>
   );
 };

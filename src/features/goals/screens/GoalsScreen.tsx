@@ -20,6 +20,7 @@ import {
   useListGoals,
 } from 'src/features/goals/api/useGoalsApi';
 import { GoalFormModal } from 'src/features/goals/components/organisms/GoalFormModal';
+import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import { EvolutionLineChart, FloatingAddButton, ItemRow } from 'src/shared/ui';
 import { Goals } from 'src/types';
 import {
@@ -45,6 +46,7 @@ export const GoalsScreen: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goals | null>(null);
   const [evolutionGoal, setEvolutionGoal] = useState<Goals | null>(null);
+  const [sharingGoal, setSharingGoal] = useState<Goals | null>(null);
 
   const items = goalsData?.data ?? [];
   const totalAmountTotal = items.reduce(
@@ -305,6 +307,11 @@ export const GoalsScreen: React.FC = () => {
                   }
                   menuActions={[
                     {
+                      label: t('groups.share.action'),
+                      iconName: 'share',
+                      onPress: () => setSharingGoal(goal),
+                    },
+                    {
                       label: t('common.edit'),
                       iconName: 'edit',
                       onPress: () => {
@@ -346,6 +353,14 @@ export const GoalsScreen: React.FC = () => {
       />
 
       {renderGoalEvolutionModal()}
+
+      <ShareWithGroupModal
+        visible={Boolean(sharingGoal)}
+        onClose={() => setSharingGoal(null)}
+        resourceType="goal"
+        resourceId={sharingGoal?.id}
+        resourceLabel={sharingGoal?.description}
+      />
     </View>
   );
 };

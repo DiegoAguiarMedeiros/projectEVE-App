@@ -28,7 +28,13 @@ import { AppButton } from 'src/components/FormElements';
 import { ProcessedIncomeFormModal, TransactionFormModal } from 'src/components/FormModals';
 import { ItemRow } from 'src/components/ItemRow';
 import { allPaymentMethod, PaymentMethod, Transactions } from 'src/types';
-import { fDate, fNumberToCurrency, fShortenNumber, hexWithAlpha } from 'src/utils/format';
+import {
+  fDate,
+  fNumberToCurrency,
+  fShortenNumber,
+  hexWithAlpha,
+  translateTransactionDescription,
+} from 'src/utils/format';
 
 // ─── Pie Chart SVG Helper ─────────────────────────────────────────────────────
 
@@ -492,7 +498,11 @@ export const DashboardScreen: React.FC = () => {
                 avatarBg={colors.error.lighter}
                 avatarIcon="arrow-upward"
                 avatarIconColor={colors.error.main}
-                title={tx.isTranslatable ? t(tx.description) : tx.description}
+                title={translateTransactionDescription(
+                  t,
+                  tx.description,
+                  tx.isTranslatable
+                )}
                 subtitle={
                   <>
                     <Text style={{ fontSize: 11, color: colors.text.secondary }}>

@@ -165,6 +165,9 @@ export function useUpdateProcessedIncomes() {
       queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
       queryClient.invalidateQueries({ queryKey: ['envelopes'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

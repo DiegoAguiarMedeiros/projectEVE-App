@@ -77,6 +77,30 @@
       "not_distributed": "Envelopes must be 100% distributed before proceeding",
       "below_minimum_percentage": "The percentage is below the minimum required to cover the fixed expenses of this envelope",
       "cannot_be_deleted": "Debts and Goals envelopes cannot be deleted"
+    },
+    "groups": {
+      "not_found": "Group not found",
+      "not_member": "You are not a member of this group",
+      "not_owner": "Only the group owner can perform this action",
+      "user_not_found": "No user registered with this email",
+      "cannot_invite_self": "You cannot invite yourself",
+      "already_member_or_invited": "This user is already a member or has been invited",
+      "invitation_not_found": "Invitation not found",
+      "resource_not_found": "Item not found",
+      "share_not_found": "Share not found",
+      "invalid_transfer": "Invalid transfer",
+      "insufficient_funds": "Insufficient funds in source envelope",
+      "name_required": "Group name is required",
+      "invalid_email": "Invalid email",
+      "invalid_user": "Invalid user",
+      "owner_cannot_leave": "The owner cannot leave the group. Delete the group instead.",
+      "invalid_resource_type": "Invalid item type",
+      "cannot_share_with_self": "You cannot share with yourself",
+      "target_not_member": "Recipient is not a group member",
+      "amount_must_be_positive": "Amount must be greater than zero",
+      "invalid_period": "Invalid period",
+      "cannot_transfer_to_self": "You cannot transfer to yourself",
+      "recipient_not_group_member": "Recipient is not a group member"
     }
   },
   "nav": {
@@ -87,7 +111,10 @@
     "debts": "Debts",
     "settings": "Settings",
     "collapse": "Collapse menu",
-    "expand": "Expand menu"
+    "expand": "Expand menu",
+    "groups": "Groups",
+    "cards": "Cards",
+    "menu": "Menu"
   },
   "account": {
     "notification": "Notification",
@@ -248,7 +275,9 @@
       "one": "One",
       "all_loaded": "All incomes loaded",
       "total": "Total processed"
-    }
+    },
+    "pending_allocation": "Pending allocation",
+    "pending_allocation_hint": "This income came from a group transfer. Choose whether to split it across all envelopes or send it to a specific envelope."
   },
   "user": {
     "title": "Users",
@@ -738,5 +767,218 @@
     "title": "Page not found",
     "description": "Sorry, we could not find the page you are looking for. Perhaps you mistyped the URL?",
     "go_home": "Go to home"
+  },
+  "group": {
+    "transfer": {
+      "sent_to": "Transfer to {{name}}"
+    }
+  },
+  "groups": {
+    "title": "Groups",
+    "subtitle": "Share envelopes and bills, and transfer funds between members.",
+    "create_button": "Create group",
+    "create_title": "New group",
+    "edit_title": "Edit group",
+    "my_groups": "My groups",
+    "members_count": "{{count}} member(s)",
+    "empty_title": "You're not in any group yet",
+    "empty_subtitle": "Create a group and invite people by email.",
+    "fields": {
+      "name": "Group name",
+      "description": "Description (optional)"
+    },
+    "roles": {
+      "owner": "Owner",
+      "member": "Member"
+    },
+    "status": {
+      "pending": "Invite pending",
+      "accepted": "Active",
+      "rejected": "Declined"
+    },
+    "tabs": {
+      "shared": "Shared",
+      "transfers": "Transfers",
+      "members": "Members"
+    },
+    "resource_types": {
+      "envelope": "Envelopes",
+      "transaction": "Transaction",
+      "fixed_expense": "Fixed expense",
+      "debt": "Debts",
+      "goal": "Goals",
+      "budget": "Budget",
+      "income": "My Income",
+      "credit_card": "Card"
+    },
+    "invitations": {
+      "pending_title": "Pending invitations ({{count}})",
+      "invited_by": "Invited by {{name}}",
+      "accept": "Accept",
+      "decline": "Decline"
+    },
+    "members": {
+      "invite_button": "Invite by email",
+      "invite_title": "Invite member",
+      "invite_subtitle": "The person must have an account. They will be notified to accept the invite.",
+      "send_invite": "Send invite",
+      "leave": "Leave group",
+      "remove": "Remove",
+      "email_placeholder": "example@email.com"
+    },
+    "share": {
+      "action": "Share",
+      "button": "Share item",
+      "modal_title": "Share with group",
+      "no_groups_hint": "You're not in any group yet. Create one on the Groups page.",
+      "select_group": "Group",
+      "resource_type": "Item type",
+      "select_item": "Item",
+      "no_items_of_type": "No items of this type found.",
+      "who_can_view": "Who can view",
+      "all_members": "Everyone in the group",
+      "specific_members": "Specific members",
+      "no_other_members": "There are no other active members in this group.",
+      "active_shares": "Active shares",
+      "confirm": "Share",
+      "shared_with_me_title": "Shared with me",
+      "my_shares_title": "My shares",
+      "empty_shared_with_me": "Nothing has been shared with you in this group yet.",
+      "empty_my_shares": "You haven't shared any items in this group yet.",
+      "filter_by_member": "Member",
+      "used_percentage": "Used",
+      "envelope_transactions_count": "Monthly transactions ({{count}})",
+      "shared_with_person": "With {{name}}",
+      "shared_by": "Shared by {{name}}",
+      "items_shared_count": "{{count}} shared item(s)",
+      "all_envelopes": "All envelopes",
+      "all_debts": "All debts",
+      "all_goals": "All goals",
+      "section_not_shared": "This user has not shared this section with you.",
+      "manage_button": "Manage shares",
+      "settings_subtitle": "Toggle what you want to share with the whole group or specific members.",
+      "audience_label": "Configure visibility for",
+      "budget_desc": "Monthly overview, charts and upcoming payments",
+      "income_desc": "Processed monthly incomes and total received",
+      "included_by_all": "Included in all",
+      "select_members": "Selected users",
+      "envelope_detail_label": "Envelope detail level",
+      "envelope_full": "Envelope and transactions",
+      "envelope_summary_only": "Summary only (inflows & outflows)",
+      "envelope_total_in": "Total inflows",
+      "envelope_total_out": "Total outflows",
+      "envelope_summary_notice": "Only the inflow/outflow summary of this envelope was shared (without transaction details).",
+      "all_cards": "All cards",
+      "card_detail_label": "Card detail level",
+      "card_full": "Card and transactions",
+      "card_summary_only": "Summary only (card only)",
+      "card_summary_notice": "Only the summary of this card was shared (without transaction details)."
+    },
+    "transfer": {
+      "button": "Transfer funds",
+      "modal_title": "Transfer funds to member",
+      "explanation": "The amount leaves your envelope as a paid bill and enters the recipient's \"My Income\", where they choose how to allocate it.",
+      "recipient": "Recipient",
+      "source_envelope": "Source envelope",
+      "description_placeholder": "e.g. Groceries split",
+      "no_processed_envelopes": "Process the selected month to transfer envelope balance.",
+      "history_title": "Transfer history",
+      "empty": "No transfers in this group.",
+      "sent_to_label": "Sent to {{name}}",
+      "received_from_label": "Received from {{name}}"
+    },
+    "feedback": {
+      "created": "Group created!",
+      "updated": "Group updated!",
+      "deleted": "Group deleted!",
+      "invited": "Invitation sent!",
+      "invitation_accepted": "Invitation accepted!",
+      "invitation_rejected": "Invitation declined.",
+      "member_removed": "Member removed from group.",
+      "shared": "Item shared!",
+      "unshared": "Share removed.",
+      "transfer_sent": "Transfer completed!"
+    },
+    "modal": {
+      "create_title": "New group",
+      "edit_title": "Edit group",
+      "name_label": "Group name",
+      "name_placeholder": "e.g. Family",
+      "description_label": "Description (optional)",
+      "description_placeholder": "e.g. Shared household bills"
+    },
+    "transfers": {
+      "modal_title": "Transfer funds to member",
+      "explanation": "The amount leaves your envelope as a paid bill and enters the recipient's \"My Income\", where they choose how to allocate it.",
+      "recipient_label": "Recipient",
+      "select_recipient": "Select a recipient",
+      "no_recipients": "There are no other active members in this group.",
+      "source_envelope_label": "Source envelope",
+      "description_optional": "Description (optional)",
+      "description_placeholder": "e.g. Groceries split"
+    },
+    "notifications": {
+      "created": "Group created!",
+      "updated": "Group updated!",
+      "deleted": "Group deleted!",
+      "member_invited": "Invitation sent!",
+      "invitation_accepted": "Invitation accepted!",
+      "invitation_rejected": "Invitation declined.",
+      "left_group": "You left the group.",
+      "member_removed": "Member removed from group.",
+      "item_shared": "Item shared!",
+      "share_revoked": "Share removed.",
+      "transfer_sent": "Transfer completed!",
+      "invite_title": "Group invitation",
+      "invite_accepted_title": "Invitation accepted",
+      "invite_rejected_title": "Invitation declined",
+      "item_shared_title": "New shared item",
+      "transfer_received_title": "Transfer received"
+    }
+  },
+  "notifications_panel": {
+    "title": "Notifications",
+    "unread_count": "{{count}} unread",
+    "mark_all_read": "Mark all as read",
+    "empty": "You have no notifications.",
+    "go_to_groups": "View groups",
+    "types": {
+      "group_invite_title": "Group invitation",
+      "group_invite_body": "{{user}} invited you to the group \"{{group}}\".",
+      "group_invite_accepted_title": "Invitation accepted",
+      "group_invite_accepted_body": "{{user}} joined the group \"{{group}}\".",
+      "group_invite_rejected_title": "Invitation declined",
+      "group_invite_rejected_body": "{{user}} declined the invitation to \"{{group}}\".",
+      "item_shared_title": "New shared item",
+      "item_shared_body": "{{user}} shared {{type}} \"{{item}}\" in \"{{group}}\".",
+      "transfer_received_title": "Transfer received",
+      "transfer_received_body": "{{user}} transferred {{amount}} to you in \"{{group}}\". Allocate it in My Income."
+    },
+    "all_caught_up": "All caught up!",
+    "all_marked_read": "All notifications marked as read.",
+    "empty_title": "No notifications",
+    "messages": {
+      "group_invite": "{{inviterName}} invited you to the group \"{{groupName}}\".",
+      "group_invite_accepted": "{{responderName}} joined the group \"{{groupName}}\".",
+      "group_invite_rejected": "{{responderName}} declined the invitation to \"{{groupName}}\".",
+      "item_shared": "{{senderName}} shared {{resourceType}} \"{{resourceLabel}}\" in \"{{groupName}}\".",
+      "group_transfer_received": "{{senderName}} transferred {{amount}} to you in \"{{groupName}}\". Allocate it in My Income."
+    }
+  },
+  "cards_page": {
+    "types": {
+      "credit": "Credit",
+      "debit": "Debit",
+      "both": "Credit & Debit"
+    },
+    "closing_day": "Closes day {{day}}",
+    "due_day": "Due day {{day}}",
+    "transactions_count": "{{count}} transaction(s)",
+    "table": {
+      "envelope": "Envelope"
+    },
+    "empty_title": "No cards registered",
+    "empty_subtitle": "Add your credit or debit cards in settings to track transactions per card.",
+    "go_to_settings": "Go to settings"
   }
 }

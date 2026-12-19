@@ -155,6 +155,7 @@ export interface ProcessedIncomes {
   totalIncomeProcessed: string;
   isSplitted: boolean;
   envelopeId?: string;
+  isPendingAllocation?: boolean;
 }
 
 export interface ProcessedIncomesPayload extends Omit<ProcessedIncomes, "id"> {}
@@ -281,6 +282,7 @@ export interface CreditCards {
   type?: CardType;
   closingDay?: number | null;
   dueDay?: number | null;
+  color?: string | null;
   active?: boolean;
   userId?: string;
 }
@@ -321,4 +323,228 @@ export interface AnalyticsEnvelopesMonthOverview {
   total: number;
   icon: "CallMadeIcon" | "SavingsIcon" | "SouthEastIcon" | "AttachMoneyIcon";
   color: "primary" | "secondary" | "info" | "warning" | "success" | "error";
+}
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+export type NotificationType =
+  | "group_invite"
+  | "group_invite_accepted"
+  | "group_invite_rejected"
+  | "item_shared"
+  | "group_transfer_received";
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  metadata?: Record<string, any> | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationsListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
+  total: number;
+}
+
+// ─── Groups, Sharing & Transfers ──────────────────────────────────────────────
+
+export type GroupMemberRole = "owner" | "member";
+export type GroupMemberStatus = "pending" | "accepted" | "rejected";
+export type SharedResourceType =
+  | "budget"
+  | "envelope"
+  | "credit_card"
+  | "transaction"
+  | "fixed_expense"
+  | "debt"
+  | "goal"
+  | "income";
+
+export interface GroupMemberDTO {
+  id: string;
+  groupId: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: GroupMemberRole;
+  status: GroupMemberStatus;
+  invitedById?: string | null;
+  invitedByName?: string;
+  createdAt: string;
+}
+
+export interface GroupDTO {
+  id: string;
+  name: string;
+  description: string | null;
+  ownerId: string;
+  ownerName?: string;
+  memberCount: number;
+  members: GroupMemberDTO[];
+  createdAt: string;
+}
+
+export interface GroupInvitationDTO {
+  id: string;
+  groupId: string;
+  groupName: string;
+  groupDescription: string | null;
+  invitedById?: string | null;
+  invitedByName?: string;
+  createdAt: string;
+}
+
+export interface GroupShareDTO {
+  id: string;
+  groupId: string;
+  groupName?: string;
+  ownerUserId: string;
+  ownerName?: string;
+  ownerEmail?: string;
+  targetUserId: string | null;
+  targetUserName?: string | null;
+  targetUserEmail?: string | null;
+  shareWithAll: boolean;
+  resourceType: SharedResourceType;
+  resourceId: string;
+  resourceLabel?: string;
+  includeTransactions?: boolean;
+  createdAt: string;
+}
+
+export interface SharedEnvelopeDataDTO extends Envelopes {
+  transactions: Transactions[];
+  totalIn?: number;
+  totalOut?: number;
+  includeTransactions?: boolean;
+}
+
+export interface SharedTransactionDataDTO extends Transactions {
+  envelopeName?: string;
+  envelopeColor?: string;
+}
+
+export interface SharedFixedExpenseDataDTO extends FixedExpenses {
+  envelopeName?: string;
+  envelopeColor?: string;
+}
+
+export interface SharedGoalDataDTO extends Goals {
+  savedAmount?: number;
+  cumulativeTotal?: number;
+}
+
+export interface SharedBudgetDataDTO {
+  monthOverview: AnalyticsEnvelopesMonthOverview[];
+  envelopesByYear: AnalyticsEnvelopesByYear;
+  currentEnvelopes: AnalyticsCurrentEnvelopes;
+  upcomingPending: Transactions[];
+  envelopes: Envelopes[];
+}
+
+export interface SharedIncomeDataDTO {
+  items: ProcessedIncomes[];
+  total: number;
+  envelopes: Envelopes[];
+}
+
+export interface SharedAllEnvelopesDataDTO {
+  all: true;
+  envelopes: SharedEnvelopeDataDTO[];
+}
+
+export interface SharedAllDebtsDataDTO {
+  all: true;
+  debts: Debts[];
+}
+
+export interface SharedAllGoalsDataDTO {
+  all: true;
+  goals: Goals[];
+  cumulativeTotal: number;
+}
+
+export interface SharedCreditCardDataDTO extends CreditCards {
+  monthlyTotal: number;
+  transactionCount: number;
+  includeTransactions: boolean;
+  transactions: Transactions[];
+  envelopes?: Envelopes[];
+}
+
+export interface SharedAllCreditCardsDataDTO {
+  all: true;
+  cards: SharedCreditCardDataDTO[];
+  envelopes: Envelopes[];
+}
+
+export interface HydratedGroupShareDTO extends GroupShareDTO {
+  data:
+    | SharedBudgetDataDTO
+    | SharedIncomeDataDTO
+    | SharedAllEnvelopesDataDTO
+    | SharedAllCreditCardsDataDTO
+    | SharedCreditCardDataDTO
+    | SharedAllDebtsDataDTO
+    | SharedAllGoalsDataDTO
+    | SharedEnvelopeDataDTO
+    | SharedTransactionDataDTO
+    | SharedFixedExpenseDataDTO
+    | Debts
+    | SharedGoalDataDTO;
+}
+
+export interface GroupSharesResponseDTO {
+  sharedWithMe: HydratedGroupShareDTO[];
+  myShares: GroupShareDTO[];
+}
+
+export interface GroupTransferDTO {
+  id: string;
+  groupId: string;
+  fromUserId: string;
+  fromUserName?: string;
+  toUserId: string;
+  toUserName?: string;
+  fromEnvelopeId: string | null;
+  fromEnvelopeName?: string;
+  transactionId: string | null;
+  processedIncomeId: string | null;
+  amount: number;
+  description: string;
+  month: number;
+  year: number;
+  createdAt: string;
+}
+
+export interface CreateGroupPayload {
+  name: string;
+  description?: string | null;
+}
+
+export interface UpdateGroupPayload {
+  name?: string;
+  description?: string | null;
+}
+
+export interface ShareResourcePayload {
+  resourceType: SharedResourceType;
+  resourceId: string;
+  shareWithAll?: boolean;
+  targetUserIds?: string[] | null;
+  includeTransactions?: boolean;
+}
+
+export interface TransferGroupFundsPayload {
+  toUserId: string;
+  fromEnvelopeId: string;
+  amount: number;
+  year: number;
+  month: number;
+  description?: string;
 }

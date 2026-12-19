@@ -9,6 +9,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
 import { ItemRow } from 'src/shared/ui';
+import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import {
   CreditCardFormModal,
   DebtFormModal,
@@ -396,6 +397,7 @@ export const FixedExpensesSection: React.FC<{
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FixedExpenses | null>(null);
+  const [sharingItem, setSharingItem] = useState<FixedExpenses | null>(null);
 
   useOpenAddOnTrigger(addTrigger, () => {
     setEditing(null);
@@ -472,6 +474,19 @@ export const FixedExpensesSection: React.FC<{
                     - {fCurrency(item.amount)}
                   </Text>
                 }
+                inlineAction={
+                  <TouchableOpacity
+                    testID={`share-fixed-expense-${item.id}`}
+                    onPress={() => setSharingItem(item)}
+                    style={{ padding: 4 }}
+                  >
+                    <MaterialIcons
+                      name="share"
+                      size={18}
+                      color={colors.text.secondary}
+                    />
+                  </TouchableOpacity>
+                }
                 onPress={() => {
                   setEditing(item);
                   setModalOpen(true);
@@ -487,6 +502,14 @@ export const FixedExpensesSection: React.FC<{
         onClose={() => setModalOpen(false)}
         data={editing}
         envelopes={envelopes}
+      />
+
+      <ShareWithGroupModal
+        visible={Boolean(sharingItem)}
+        onClose={() => setSharingItem(null)}
+        resourceType="fixed_expense"
+        resourceId={sharingItem?.id}
+        resourceLabel={sharingItem?.description}
       />
     </View>
   );
