@@ -27,9 +27,9 @@ import { useIncomeStore } from 'src/store/useIncomeStore';
 
 const STEP_KEYS = [
   'complete_registration.steps.income',
+  'complete_registration.steps.credit_cards',
   'complete_registration.steps.fixed_expenses',
   'complete_registration.steps.debts',
-  'complete_registration.steps.credit_cards',
   'complete_registration.steps.goals',
   'complete_registration.steps.envelopes',
 ];
@@ -70,9 +70,9 @@ export const CompleteRegistrationScreen: React.FC = () => {
 
   const stepIcons: (keyof typeof MaterialIcons.glyphMap)[] = [
     'attach-money',
+    'credit-card',
     'receipt-long',
     'account-balance',
-    'credit-card',
     'savings',
     'mail',
   ];
@@ -94,24 +94,24 @@ export const CompleteRegistrationScreen: React.FC = () => {
         );
       case 1:
         return (
+          <CreditCardsSection
+            items={creditCards?.data ?? []}
+            addTrigger={addTrigger}
+          />
+        );
+      case 2:
+        return (
           <FixedExpensesSection
             items={fixedExpenses?.data ?? []}
             envelopes={envelopes}
             addTrigger={addTrigger}
           />
         );
-      case 2:
+      case 3:
         return (
           <DebtsSettingsSection
             items={debts?.data ?? []}
             envelopes={envelopes}
-            addTrigger={addTrigger}
-          />
-        );
-      case 3:
-        return (
-          <CreditCardsSection
-            items={creditCards?.data ?? []}
             addTrigger={addTrigger}
           />
         );
