@@ -225,6 +225,7 @@
       "insufficient_funds": "Saldo insuficiente",
       "select_target": "Selecione um envelope de destino",
       "enter_amount": "Informe o valor",
+      "envelope_required": "Selecione um envelope",
       "exceeds_balance_warning": "O valor ultrapassa o saldo disponível do envelope. Você pode adicionar a conta, mas só poderá marcá-la como paga quando houver saldo suficiente."
     }
   },

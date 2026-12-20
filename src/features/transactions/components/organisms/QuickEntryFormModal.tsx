@@ -28,6 +28,8 @@ export interface QuickEntryFormModalProps {
   transactionId: string;
   transactionDescription: string;
   entry?: TransactionEntry | null;
+  defaultCreditCardId?: string;
+  hidePaymentMethod?: boolean;
 }
 
 function parseEntryDate(value?: string | null): Date {
@@ -46,6 +48,8 @@ export const QuickEntryFormModal: React.FC<QuickEntryFormModalProps> = ({
   transactionId,
   transactionDescription,
   entry,
+  defaultCreditCardId,
+  hidePaymentMethod = false,
 }) => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -74,12 +78,15 @@ export const QuickEntryFormModal: React.FC<QuickEntryFormModalProps> = ({
       setSelectedDate(parseEntryDate(entry?.date));
       setNote(entry?.note ?? '');
       setPaymentMethod(
-        entry?.paymentMethod ?? 'envelope.transaction.payment_method.DebitCard'
+        entry?.paymentMethod ??
+          (defaultCreditCardId
+            ? 'envelope.transaction.payment_method.CreditCard'
+            : 'envelope.transaction.payment_method.DebitCard')
       );
-      setCreditCardId(entry?.creditCardId ?? '');
+      setCreditCardId(entry?.creditCardId ?? defaultCreditCardId ?? '');
       setErrAmount(null);
     }
-  }, [visible, entry]);
+  }, [visible, entry, defaultCreditCardId]);
 
   useEffect(() => {
     if (visible && !creditCardId && creditCards.length > 0) {
@@ -183,86 +190,90 @@ export const QuickEntryFormModal: React.FC<QuickEntryFormModalProps> = ({
         onChange={setSelectedDate}
       />
 
-      <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-        {t('envelope.transaction.payment_method_label')}
-      </Text>
-      <View style={styles.chipsWrap}>
-        {availableMethods.map((m) => {
-          const active = paymentMethod === m;
-          return (
-            <TouchableOpacity
-              key={m}
-              onPress={() => setPaymentMethod(m)}
-              style={[
-                styles.optionChip,
-                {
-                  backgroundColor: active
-                    ? colors.primary.main
-                    : colors.background.neutral,
-                  borderColor: active ? colors.primary.main : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: active ? '#FFF' : colors.text.primary,
-                  fontWeight: '600',
-                  fontSize: 12,
-                }}
-              >
-                {t(m)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {(() => {
-        const filteredCards = filterCardsByPaymentMethod(
-          creditCards,
-          paymentMethod
-        );
-        if (filteredCards.length === 0) return null;
-        return (
-          <View style={{ marginTop: 12 }}>
-            <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-              {t(paymentMethod)}
-            </Text>
-            <View style={styles.chipsWrap}>
-              {filteredCards.map((card) => {
-                const active = creditCardId === card.id;
-                return (
-                  <TouchableOpacity
-                    key={card.id}
-                    onPress={() => setCreditCardId(card.id)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor: active
-                          ? colors.primary.main
-                          : colors.background.neutral,
-                        borderColor: active
-                          ? colors.primary.main
-                          : colors.border,
-                      },
-                    ]}
+      {!hidePaymentMethod && (
+        <>
+          <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+            {t('envelope.transaction.payment_method_label')}
+          </Text>
+          <View style={styles.chipsWrap}>
+            {availableMethods.map((m) => {
+              const active = paymentMethod === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => setPaymentMethod(m)}
+                  style={[
+                    styles.optionChip,
+                    {
+                      backgroundColor: active
+                        ? colors.primary.main
+                        : colors.background.neutral,
+                      borderColor: active ? colors.primary.main : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: active ? '#FFF' : colors.text.primary,
+                      fontWeight: '600',
+                      fontSize: 12,
+                    }}
                   >
-                    <Text
-                      style={{
-                        color: active ? '#FFF' : colors.text.primary,
-                        fontWeight: '600',
-                        fontSize: 12,
-                      }}
-                    >
-                      {card.name} ({card.flag})
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                    {t(m)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        );
-      })()}
+
+          {(() => {
+            const filteredCards = filterCardsByPaymentMethod(
+              creditCards,
+              paymentMethod
+            );
+            if (filteredCards.length === 0) return null;
+            return (
+              <View style={{ marginTop: 12 }}>
+                <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+                  {t(paymentMethod)}
+                </Text>
+                <View style={styles.chipsWrap}>
+                  {filteredCards.map((card) => {
+                    const active = creditCardId === card.id;
+                    return (
+                      <TouchableOpacity
+                        key={card.id}
+                        onPress={() => setCreditCardId(card.id)}
+                        style={[
+                          styles.optionChip,
+                          {
+                            backgroundColor: active
+                              ? colors.primary.main
+                              : colors.background.neutral,
+                            borderColor: active
+                              ? colors.primary.main
+                              : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: active ? '#FFF' : colors.text.primary,
+                            fontWeight: '600',
+                            fontSize: 12,
+                          }}
+                        >
+                          {card.name} ({card.flag})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })()}
+        </>
+      )}
 
       <View style={{ marginTop: 12 }}>
         <FormInput

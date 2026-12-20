@@ -23,6 +23,7 @@ export interface TransactionEntriesModalProps {
   transaction: Transactions | null;
   translatedDescription: string;
   onEditTransaction: (tx: Transactions) => void;
+  defaultCreditCardId?: string;
 }
 
 export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = ({
@@ -31,6 +32,7 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
   transaction,
   translatedDescription,
   onEditTransaction,
+  defaultCreditCardId,
 }) => {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -47,7 +49,7 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
     transaction.paymentMethod ===
     'envelope.transaction.payment_method.Reallocation';
 
-  const entries: TransactionEntry[] =
+  const allEntries: TransactionEntry[] =
     transaction.entries && transaction.entries.length > 0
       ? transaction.entries
       : [
@@ -60,6 +62,19 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
             creditCardName: transaction.creditCardName,
           },
         ];
+
+  const entries: TransactionEntry[] = defaultCreditCardId
+    ? allEntries.filter((entry) => {
+        const entryMethod = entry.paymentMethod ?? transaction.paymentMethod;
+        const entryCardId =
+          entry.creditCardId ??
+          (!entry.paymentMethod ? transaction.creditCardId : undefined);
+        return (
+          entryCardId === defaultCreditCardId &&
+          entryMethod === 'envelope.transaction.payment_method.CreditCard'
+        );
+      })
+    : allEntries;
 
   const totalValue = entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const paidValue = entries.reduce(
@@ -369,6 +384,8 @@ export const TransactionEntriesModal: React.FC<TransactionEntriesModalProps> = (
         transactionId={transaction.id}
         transactionDescription={translatedDescription}
         entry={editingEntry}
+        defaultCreditCardId={defaultCreditCardId}
+        hidePaymentMethod={!editingEntry && Boolean(defaultCreditCardId)}
       />
     </>
   );

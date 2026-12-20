@@ -20,6 +20,7 @@ import { useGroups, useTransferGroupFunds } from 'src/features/groups/api/useGro
 import { useUser } from 'src/features/profile/api/useProfileApi';
 import {
   allPaymentMethod,
+  Envelopes,
   filterCardsByPaymentMethod,
   PaymentMethod,
   Transactions,
@@ -33,6 +34,10 @@ export interface TransactionFormModalProps {
   onClose: () => void;
   envelopeId: string;
   envelopeBalance?: number;
+  envelopes?: Envelopes[];
+  showEnvelopeSelector?: boolean;
+  defaultCreditCardId?: string;
+  hidePaymentMethod?: boolean;
   referenceYear?: number;
   referenceMonth?: number;
   data?: Transactions | null;
@@ -64,6 +69,10 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   onClose,
   envelopeId,
   envelopeBalance,
+  envelopes = [],
+  showEnvelopeSelector = false,
+  defaultCreditCardId,
+  hidePaymentMethod = false,
   referenceYear,
   referenceMonth,
   data,
@@ -114,6 +123,41 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [errSplit, setErrSplit] = useState<string | null>(null);
 
+  const [selectedEnvelopeId, setSelectedEnvelopeId] = useState(
+    data?.envelopeId || envelopeId || envelopes[0]?.id || ''
+  );
+  const [errEnvelope, setErrEnvelope] = useState<string | null>(null);
+
+  const effectiveEnvelopeId = showEnvelopeSelector
+    ? selectedEnvelopeId
+    : envelopeId;
+
+  const selectedEnvelope = useMemo(
+    () => envelopes.find((env) => env.id === effectiveEnvelopeId),
+    [envelopes, effectiveEnvelopeId]
+  );
+
+  const effectiveSupportsEntries = showEnvelopeSelector
+    ? selectedEnvelope?.name !== 'debts' && selectedEnvelope?.name !== 'goals'
+    : supportsEntries;
+
+  const effectiveEnvelopeBalance = showEnvelopeSelector
+    ? selectedEnvelope?.amount
+    : envelopeBalance;
+
+  const defaultCardDefaults = useMemo(() => {
+    if (!defaultCreditCardId) {
+      return {
+        paymentMethod: 'envelope.transaction.payment_method.DebitCard' as PaymentMethod,
+        creditCardId: creditCards[0]?.id ?? '',
+      };
+    }
+    return {
+      paymentMethod: 'envelope.transaction.payment_method.CreditCard' as PaymentMethod,
+      creditCardId: defaultCreditCardId,
+    };
+  }, [defaultCreditCardId, creditCards]);
+
   const [description, setDescription] = useState('');
   const [entries, setEntries] = useState<EntryDraft[]>([
     {
@@ -133,15 +177,19 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      setSelectedEnvelopeId(
+        data?.envelopeId || envelopeId || envelopes[0]?.id || ''
+      );
+      setErrEnvelope(null);
       setDescription(
         data
           ? translateTransactionDescription(t, data.description, data.isTranslatable)
           : ''
       );
       const fallbackMethod: PaymentMethod =
-        data?.paymentMethod ?? 'envelope.transaction.payment_method.DebitCard';
-      const defaultCardId = creditCards[0]?.id ?? '';
-      if (supportsEntries && data?.entries && data.entries.length > 0) {
+        data?.paymentMethod ?? defaultCardDefaults.paymentMethod;
+      const defaultCardId = defaultCardDefaults.creditCardId;
+      if (effectiveSupportsEntries && data?.entries && data.entries.length > 0) {
         setEntries(
           data.entries.map((entry) => ({
             id: entry.id,
@@ -179,7 +227,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       setErrDesc(null);
       setErrAmount(null);
     }
-  }, [visible, data, creditCards, supportsEntries, t]);
+  }, [
+    visible,
+    data,
+    envelopeId,
+    envelopes,
+    defaultCardDefaults,
+    effectiveSupportsEntries,
+    t,
+  ]);
 
   const availableMethods = allPaymentMethod.filter((m) => {
     if (m === 'envelope.transaction.payment_method.Reallocation') return false;
@@ -209,8 +265,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         date: new Date(),
         note: '',
         status: 'transaction.status.pending',
-        paymentMethod: 'envelope.transaction.payment_method.DebitCard',
-        creditCardId: creditCards[0]?.id ?? '',
+        paymentMethod: defaultCardDefaults.paymentMethod,
+        creditCardId: defaultCardDefaults.creditCardId,
       },
     ]);
   };
@@ -229,7 +285,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     );
   };
 
-  const canTransferToMember = !data && memberOptions.length > 0 && entries.length === 1;
+  const canTransferToMember =
+    !data && !hidePaymentMethod && memberOptions.length > 0 && entries.length === 1;
 
   const computedSplits = useMemo(() => {
     if (!splitEnabled || selectedSplitKeys.length === 0 || totalAmount <= 0) {
@@ -335,6 +392,12 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (showEnvelopeSelector && !effectiveEnvelopeId) {
+      setErrEnvelope(t('envelope.validation.envelope_required'));
+      return;
+    }
+    setErrEnvelope(null);
+
     if (isGroupTransfer) {
       const val = Number(entries[0]?.amount);
       if (!entries[0]?.amount.trim() || Number.isNaN(val) || val <= 0) {
@@ -355,7 +418,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           groupId: selectedMember.groupId,
           data: {
             toUserId: selectedMember.userId,
-            fromEnvelopeId: envelopeId,
+            fromEnvelopeId: effectiveEnvelopeId,
             amount: val,
             year: referenceYear ?? dayjs().year(),
             month: referenceMonth ?? dayjs().month() + 1,
@@ -442,7 +505,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           description: unchangedTranslatable ? data.description : description.trim(),
           amount: String(totalAmount),
           status,
-          envelopeId,
+          envelopeId: effectiveEnvelopeId,
           paymentMethod: singleEntry?.paymentMethod,
           creditCardId: singleEntry?.creditCardId,
           date: isoDate,
@@ -450,21 +513,21 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           referenceMonth: data.referenceMonth ?? referenceMonth,
           type: data.type ?? 'Debit',
           isTranslatable: unchangedTranslatable,
-          ...(supportsEntries ? { entries: formattedEntries } : {}),
+          ...(effectiveSupportsEntries ? { entries: formattedEntries } : {}),
         });
       } else {
         await createMutation.mutateAsync({
           description: description.trim(),
           amount: String(totalAmount),
           status: 'transaction.status.pending',
-          envelopeId,
+          envelopeId: effectiveEnvelopeId,
           paymentMethod: singleEntry?.paymentMethod,
           creditCardId: singleEntry?.creditCardId,
           date: isoDate,
           referenceYear,
           referenceMonth,
           type: 'Debit',
-          ...(supportsEntries ? { entries: formattedEntries } : {}),
+          ...(effectiveSupportsEntries ? { entries: formattedEntries } : {}),
           ...(splitsPayload && splitsPayload.length > 0 ? { splits: splitsPayload } : {}),
         });
       }
@@ -495,10 +558,10 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     : totalAmount;
   const exceedsBalance =
     isDebit &&
-    envelopeBalance !== undefined &&
+    effectiveEnvelopeBalance !== undefined &&
     !Number.isNaN(totalAmount) &&
     neededAmount > 0 &&
-    neededAmount > envelopeBalance;
+    neededAmount > effectiveEnvelopeBalance;
 
   return (
     <BaseFormModal
@@ -528,7 +591,66 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         error={errDesc}
       />
 
-      {supportsEntries && (
+      {showEnvelopeSelector && envelopes.length > 0 && (
+        <View style={{ marginBottom: 14 }}>
+          <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+            {t('cards_page.table.envelope')}
+          </Text>
+          <View style={styles.chipsWrap}>
+            {envelopes.map((env) => {
+              const active = selectedEnvelopeId === env.id;
+              const chipColor = env.color || colors.primary.main;
+              return (
+                <TouchableOpacity
+                  key={env.id}
+                  testID={`transaction-envelope-chip-${env.id}`}
+                  onPress={() => {
+                    setSelectedEnvelopeId(env.id);
+                    setErrEnvelope(null);
+                  }}
+                  style={[
+                    styles.optionChip,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      backgroundColor: active
+                        ? chipColor
+                        : colors.background.paper,
+                      borderColor: active ? chipColor : colors.border,
+                    },
+                  ]}
+                >
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: active ? '#FFF' : chipColor,
+                    }}
+                  />
+                  <Text
+                    style={{
+                      color: active ? '#FFF' : colors.text.primary,
+                      fontWeight: '600',
+                      fontSize: 12,
+                    }}
+                  >
+                    {t(env.name)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {errEnvelope && (
+            <Text style={{ color: colors.error.main, fontSize: 12, marginTop: 4 }}>
+              {errEnvelope}
+            </Text>
+          )}
+        </View>
+      )}
+
+      {effectiveSupportsEntries && (
         <View style={styles.entriesHeader}>
           <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginBottom: 0 }]}>
             {t('transaction.entries.section_title')}
@@ -586,95 +708,23 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             onChange={(d) => handleUpdateEntry(idx, 'date', d)}
           />
 
-          <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginTop: 8 }]}>
-            {t('envelope.transaction.payment_method_label')}
-          </Text>
-          <View style={styles.chipsWrap}>
-            {availableMethods.map((m) => {
-              const active = !(isGroupTransfer && idx === 0) && entry.paymentMethod === m;
-              return (
-                <TouchableOpacity
-                  key={m}
-                  onPress={() => {
-                    if (isGroupTransfer) {
-                      setIsGroupTransfer(false);
-                      setErrMember(null);
-                    }
-                    handleUpdateEntry(idx, 'paymentMethod', m);
-                  }}
-                  style={[
-                    styles.optionChip,
-                    {
-                      backgroundColor: active
-                        ? colors.primary.main
-                        : colors.background.paper,
-                      borderColor: active ? colors.primary.main : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: active ? '#FFF' : colors.text.primary,
-                      fontWeight: '600',
-                      fontSize: 12,
-                    }}
-                  >
-                    {t(m)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-            {canTransferToMember && idx === 0 && (
-              <TouchableOpacity
-                onPress={() => {
-                  setIsGroupTransfer(true);
-                  setSplitEnabled(false);
-                  setErrSplit(null);
-                  setErrDesc(null);
-                  setErrMember(null);
-                  if (!selectedMemberKey && memberOptions.length === 1) {
-                    setSelectedMemberKey(memberOptions[0].key);
-                  }
-                }}
-                style={[
-                  styles.optionChip,
-                  {
-                    backgroundColor: isGroupTransfer
-                      ? colors.primary.main
-                      : colors.background.paper,
-                    borderColor: isGroupTransfer
-                      ? colors.primary.main
-                      : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: isGroupTransfer ? '#FFF' : colors.text.primary,
-                    fontWeight: '600',
-                    fontSize: 12,
-                  }}
-                >
-                  {t('envelope.transaction.payment_method.GroupTransfer')}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {isGroupTransfer && idx === 0 && (
-            <View style={{ marginTop: 12 }}>
-              <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-                {t('groups.transfer.recipient_label')}
+          {!hidePaymentMethod && (
+            <>
+              <Text style={[styles.fieldTitle, { color: colors.text.secondary, marginTop: 8 }]}>
+                {t('envelope.transaction.payment_method_label')}
               </Text>
               <View style={styles.chipsWrap}>
-                {memberOptions.map((member) => {
-                  const active = selectedMemberKey === member.key;
+                {availableMethods.map((m) => {
+                  const active = !(isGroupTransfer && idx === 0) && entry.paymentMethod === m;
                   return (
                     <TouchableOpacity
-                      key={member.key}
+                      key={m}
                       onPress={() => {
-                        setSelectedMemberKey(member.key);
-                        setErrMember(null);
+                        if (isGroupTransfer) {
+                          setIsGroupTransfer(false);
+                          setErrMember(null);
+                        }
+                        handleUpdateEntry(idx, 'paymentMethod', m);
                       }}
                       style={[
                         styles.optionChip,
@@ -693,73 +743,149 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                           fontSize: 12,
                         }}
                       >
-                        {groups.length > 1
-                          ? `${member.name} (${member.groupName})`
-                          : member.name}
+                        {t(m)}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
+                {canTransferToMember && idx === 0 && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setIsGroupTransfer(true);
+                      setSplitEnabled(false);
+                      setErrSplit(null);
+                      setErrDesc(null);
+                      setErrMember(null);
+                      if (!selectedMemberKey && memberOptions.length === 1) {
+                        setSelectedMemberKey(memberOptions[0].key);
+                      }
+                    }}
+                    style={[
+                      styles.optionChip,
+                      {
+                        backgroundColor: isGroupTransfer
+                          ? colors.primary.main
+                          : colors.background.paper,
+                        borderColor: isGroupTransfer
+                          ? colors.primary.main
+                          : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: isGroupTransfer ? '#FFF' : colors.text.primary,
+                        fontWeight: '600',
+                        fontSize: 12,
+                      }}
+                    >
+                      {t('envelope.transaction.payment_method.GroupTransfer')}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
-              {errMember && (
-                <Text style={{ color: colors.error.main, fontSize: 12, marginTop: 4 }}>
-                  {errMember}
-                </Text>
-              )}
-              <Text style={{ color: colors.text.secondary, fontSize: 12, marginTop: 8 }}>
-                {t('groups.transfer.explanation')}
-              </Text>
-            </View>
-          )}
 
-          {!(isGroupTransfer && idx === 0) && (() => {
-            const entryCards = filterCardsByPaymentMethod(
-              creditCards,
-              entry.paymentMethod
-            );
-            if (entryCards.length === 0) return null;
-            return (
-              <View style={{ marginTop: 10 }}>
-                <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-                  {t(entry.paymentMethod)}
-                </Text>
-                <View style={styles.chipsWrap}>
-                  {entryCards.map((card) => {
-                    const active = entry.creditCardId === card.id;
-                    return (
-                      <TouchableOpacity
-                        key={card.id}
-                        onPress={() =>
-                          handleUpdateEntry(idx, 'creditCardId', card.id)
-                        }
-                        style={[
-                          styles.optionChip,
-                          {
-                            backgroundColor: active
-                              ? colors.primary.main
-                              : colors.background.paper,
-                            borderColor: active
-                              ? colors.primary.main
-                              : colors.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={{
-                            color: active ? '#FFF' : colors.text.primary,
-                            fontWeight: '600',
-                            fontSize: 12,
+              {isGroupTransfer && idx === 0 && (
+                <View style={{ marginTop: 12 }}>
+                  <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+                    {t('groups.transfer.recipient_label')}
+                  </Text>
+                  <View style={styles.chipsWrap}>
+                    {memberOptions.map((member) => {
+                      const active = selectedMemberKey === member.key;
+                      return (
+                        <TouchableOpacity
+                          key={member.key}
+                          onPress={() => {
+                            setSelectedMemberKey(member.key);
+                            setErrMember(null);
                           }}
+                          style={[
+                            styles.optionChip,
+                            {
+                              backgroundColor: active
+                                ? colors.primary.main
+                                : colors.background.paper,
+                              borderColor: active ? colors.primary.main : colors.border,
+                            },
+                          ]}
                         >
-                          {card.name} ({card.flag})
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                          <Text
+                            style={{
+                              color: active ? '#FFF' : colors.text.primary,
+                              fontWeight: '600',
+                              fontSize: 12,
+                            }}
+                          >
+                            {groups.length > 1
+                              ? `${member.name} (${member.groupName})`
+                              : member.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                  {errMember && (
+                    <Text style={{ color: colors.error.main, fontSize: 12, marginTop: 4 }}>
+                      {errMember}
+                    </Text>
+                  )}
+                  <Text style={{ color: colors.text.secondary, fontSize: 12, marginTop: 8 }}>
+                    {t('groups.transfer.explanation')}
+                  </Text>
                 </View>
-              </View>
-            );
-          })()}
+              )}
+
+              {!(isGroupTransfer && idx === 0) && (() => {
+                const entryCards = filterCardsByPaymentMethod(
+                  creditCards,
+                  entry.paymentMethod
+                );
+                if (entryCards.length === 0) return null;
+                return (
+                  <View style={{ marginTop: 10 }}>
+                    <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
+                      {t(entry.paymentMethod)}
+                    </Text>
+                    <View style={styles.chipsWrap}>
+                      {entryCards.map((card) => {
+                        const active = entry.creditCardId === card.id;
+                        return (
+                          <TouchableOpacity
+                            key={card.id}
+                            onPress={() =>
+                              handleUpdateEntry(idx, 'creditCardId', card.id)
+                            }
+                            style={[
+                              styles.optionChip,
+                              {
+                                backgroundColor: active
+                                  ? colors.primary.main
+                                  : colors.background.paper,
+                                borderColor: active
+                                  ? colors.primary.main
+                                  : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                color: active ? '#FFF' : colors.text.primary,
+                                fontWeight: '600',
+                                fontSize: 12,
+                              }}
+                            >
+                              {card.name} ({card.flag})
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                );
+              })()}
+            </>
+          )}
 
           {entries.length > 1 && (
             <View style={{ marginTop: 10 }}>
@@ -774,7 +900,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         </View>
       ))}
 
-      {supportsEntries && !isGroupTransfer && (
+      {effectiveSupportsEntries && !isGroupTransfer && (
         <TouchableOpacity
           onPress={handleAddEntry}
           style={[

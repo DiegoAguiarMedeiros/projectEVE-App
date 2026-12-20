@@ -497,7 +497,7 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                         </TouchableOpacity>
                       }
                       onPress={() =>
-                        supportsEntries
+                        supportsEntries && entryCount > 1
                           ? setSelectedModalTxId(tx.id)
                           : setEditingTx(tx)
                       }
