@@ -250,7 +250,8 @@
       "quick_add_tooltip": "Add date and amount",
       "note_label": "Note (optional)",
       "note_placeholder": "Ex: Ride to work, airport...",
-      "count": "{{count}} entries",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
       "paid_ratio": "{{paid}}/{{total}} paid",
       "partial": "Partial"
     },
@@ -570,8 +571,10 @@
       "remaining": "Remaining"
     },
     "deadline": {
-      "months": "{{count}} months",
-      "years": "{{count}} years"
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years"
     }
   },
   "table_toolbar": {
@@ -790,7 +793,8 @@
     "create_title": "New group",
     "edit_title": "Edit group",
     "my_groups": "My groups",
-    "members_count": "{{count}} member(s)",
+    "members_count_one": "{{count}} member",
+    "members_count_other": "{{count}} members",
     "empty_title": "You're not in any group yet",
     "empty_subtitle": "Create a group and invite people by email.",
     "fields": {
@@ -860,7 +864,8 @@
       "envelope_transactions_count": "Monthly transactions ({{count}})",
       "shared_with_person": "With {{name}}",
       "shared_by": "Shared by {{name}}",
-      "items_shared_count": "{{count}} shared item(s)",
+      "items_shared_count_one": "{{count}} shared item",
+      "items_shared_count_other": "{{count}} shared items",
       "all_envelopes": "All envelopes",
       "all_debts": "All debts",
       "all_goals": "All goals",
@@ -989,7 +994,8 @@
     },
     "closing_day": "Closes day {{day}}",
     "due_day": "Due day {{day}}",
-    "transactions_count": "{{count}} transaction(s)",
+    "transactions_count_one": "{{count}} transaction",
+    "transactions_count_other": "{{count}} transactions",
     "table": {
       "envelope": "Envelope"
     },
@@ -1006,7 +1012,7 @@
     },
     "your_share": "Your share",
     "hint": "The bill will automatically appear in each member's matching envelope. When they mark it as paid, the amount is credited to your envelope.",
-    "badge_owner": "Split • {{paid}}/{{total}} paid",
+    "badge_owner": "Split with {{names}} • {{paid}}/{{total}} paid",
     "badge_participant": "Split by {{name}}",
     "validation": {
       "select_member": "Select at least one member to split with.",

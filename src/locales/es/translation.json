@@ -252,7 +252,8 @@
       "quick_add_tooltip": "Agregar fecha y monto",
       "note_label": "Nota (opcional)",
       "note_placeholder": "Ej: Viaje al trabajo, aeropuerto...",
-      "count": "{{count}} registros",
+      "count_one": "{{count}} registro",
+      "count_other": "{{count}} registros",
       "paid_ratio": "{{paid}}/{{total}} pagados",
       "partial": "Parcial"
     },
@@ -303,7 +304,8 @@
         "verified": "Verificado",
         "status": "Estado"
       },
-      "selected": "{{count}} seleccionado(s)",
+      "selected_one": "{{count}} seleccionado",
+      "selected_other": "{{count}} seleccionados",
       "no_data": "No encontrado",
       "no_results": "No se encontraron resultados para",
       "typo_suggestion": "Intente verificar errores tipográficos o usar palabras completas."
@@ -572,8 +574,10 @@
       "remaining": "Faltan"
     },
     "deadline": {
-      "months": "{{count}} meses",
-      "years": "{{count}} años"
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} meses",
+      "years_one": "{{count}} año",
+      "years_other": "{{count}} años"
     }
   },
   "table_toolbar": {
@@ -792,7 +796,8 @@
     "create_title": "Nuevo grupo",
     "edit_title": "Editar grupo",
     "my_groups": "Mis grupos",
-    "members_count": "{{count}} miembro(s)",
+    "members_count_one": "{{count}} miembro",
+    "members_count_other": "{{count}} miembros",
     "empty_title": "Aún no participas en ningún grupo",
     "empty_subtitle": "Crea un grupo e invita personas por correo.",
     "fields": {
@@ -862,7 +867,8 @@
       "envelope_transactions_count": "Transacciones del mes ({{count}})",
       "shared_with_person": "Con {{name}}",
       "shared_by": "Compartido por {{name}}",
-      "items_shared_count": "{{count}} elemento(s) compartido(s)",
+      "items_shared_count_one": "{{count}} elemento compartido",
+      "items_shared_count_other": "{{count}} elementos compartidos",
       "all_envelopes": "Todos los sobres",
       "all_debts": "Todas las deudas",
       "all_goals": "Todas las metas",
@@ -991,7 +997,8 @@
     },
     "closing_day": "Cierra día {{day}}",
     "due_day": "Vence día {{day}}",
-    "transactions_count": "{{count}} transacción(es)",
+    "transactions_count_one": "{{count}} transacción",
+    "transactions_count_other": "{{count}} transacciones",
     "table": {
       "envelope": "Sobre"
     },
@@ -1008,7 +1015,7 @@
     },
     "your_share": "Tu parte",
     "hint": "La cuenta aparecerá automáticamente en el sobre correspondiente de cada miembro. Cuando la marquen como pagada, el valor entrará en tu sobre.",
-    "badge_owner": "Dividida • {{paid}}/{{total}} pagado",
+    "badge_owner": "Dividida con {{names}} • {{paid}}/{{total}} pagado",
     "badge_participant": "Dividida por {{name}}",
     "validation": {
       "select_member": "Selecciona al menos un miembro para dividir.",

@@ -530,6 +530,70 @@ export const CardsScreen: React.FC = () => {
                               </Text>
                             </View>
                           )}
+                          {tx.splitInfo?.role === 'owner' &&
+                            tx.splitInfo.participants &&
+                            tx.splitInfo.participants.length > 0 && (() => {
+                              const paidSplits = tx.splitInfo.participants.filter(
+                                (p) => p.status === 'paid'
+                              ).length;
+                              const totalSplits = tx.splitInfo.participants.length;
+                              const allPaid = paidSplits === totalSplits;
+                              const participantNames = tx.splitInfo.participants
+                                .map((p) => p.participantName)
+                                .filter(Boolean)
+                                .join(', ');
+                              const badgeColor = allPaid
+                                ? colors.success.main
+                                : colors.info.main;
+                              return (
+                                <View
+                                  style={[
+                                    styles.statusChip,
+                                    {
+                                      borderColor: badgeColor,
+                                      backgroundColor: hexWithAlpha(badgeColor, 0.12),
+                                    },
+                                  ]}
+                                >
+                                  <Text
+                                    style={{
+                                      fontSize: 10,
+                                      fontWeight: '700',
+                                      color: badgeColor,
+                                    }}
+                                  >
+                                    {t('bill_split.badge_owner', {
+                                      names: participantNames,
+                                      paid: paidSplits,
+                                      total: totalSplits,
+                                    })}
+                                  </Text>
+                                </View>
+                              );
+                            })()}
+                          {tx.splitInfo?.role === 'participant' && (
+                            <View
+                              style={[
+                                styles.statusChip,
+                                {
+                                  borderColor: colors.primary.main,
+                                  backgroundColor: hexWithAlpha(colors.primary.main, 0.12),
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: '700',
+                                  color: colors.primary.main,
+                                }}
+                              >
+                                {t('bill_split.badge_participant', {
+                                  name: tx.splitInfo.ownerName || '',
+                                })}
+                              </Text>
+                            </View>
+                          )}
                           <TouchableOpacity
                             disabled={isReallocation}
                             onPress={() =>

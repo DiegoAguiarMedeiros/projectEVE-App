@@ -253,7 +253,9 @@
       "quick_add_tooltip": "Adicionar data e valor",
       "note_label": "Observação (opcional)",
       "note_placeholder": "Ex: Ida ao trabalho, aeroporto...",
-      "count": "{{count}} lançamentos",
+      "count_zero": "{{count}} lançamentos",
+      "count_one": "{{count}} lançamento",
+      "count_other": "{{count}} lançamentos",
       "paid_ratio": "{{paid}}/{{total}} pagos",
       "partial": "Parcial"
     },
@@ -304,7 +306,9 @@
         "verified": "Verificado",
         "status": "Status"
       },
-      "selected": "{{count}} selecionado(s)",
+      "selected_zero": "{{count}} selecionados",
+      "selected_one": "{{count}} selecionado",
+      "selected_other": "{{count}} selecionados",
       "no_data": "Não encontrado",
       "no_results": "Nenhum resultado encontrado para",
       "typo_suggestion": "Tente verificar erros de digitação ou usar palavras completas."
@@ -573,8 +577,12 @@
       "remaining": "Faltam"
     },
     "deadline": {
-      "months": "{{count}} meses",
-      "years": "{{count}} anos"
+      "months_zero": "{{count}} meses",
+      "months_one": "{{count}} mês",
+      "months_other": "{{count}} meses",
+      "years_zero": "{{count}} anos",
+      "years_one": "{{count}} ano",
+      "years_other": "{{count}} anos"
     }
   },
   "table_toolbar": {
@@ -793,7 +801,9 @@
     "create_title": "Novo grupo",
     "edit_title": "Editar grupo",
     "my_groups": "Meus grupos",
-    "members_count": "{{count}} membro(s)",
+    "members_count_zero": "{{count}} membros",
+    "members_count_one": "{{count}} membro",
+    "members_count_other": "{{count}} membros",
     "empty_title": "Você ainda não participa de nenhum grupo",
     "empty_subtitle": "Crie um grupo e convide pessoas pelo e-mail.",
     "fields": {
@@ -863,7 +873,9 @@
       "envelope_transactions_count": "Transações do mês ({{count}})",
       "shared_with_person": "Com {{name}}",
       "shared_by": "Compartilhado por {{name}}",
-      "items_shared_count": "{{count}} item(ns) compartilhado(s)",
+      "items_shared_count_zero": "{{count}} itens compartilhados",
+      "items_shared_count_one": "{{count}} item compartilhado",
+      "items_shared_count_other": "{{count}} itens compartilhados",
       "all_envelopes": "Todos os envelopes",
       "all_debts": "Todas as dívidas",
       "all_goals": "Todas as metas",
@@ -955,7 +967,9 @@
   },
   "notifications_panel": {
     "title": "Notificações",
-    "unread_count": "{{count}} não lida(s)",
+    "unread_count_zero": "{{count}} não lidas",
+    "unread_count_one": "{{count}} não lida",
+    "unread_count_other": "{{count}} não lidas",
     "mark_all_read": "Marcar todas como lidas",
     "empty": "Você não tem notificações.",
     "go_to_groups": "Ver grupos",
@@ -992,7 +1006,9 @@
     },
     "closing_day": "Fecha dia {{day}}",
     "due_day": "Vence dia {{day}}",
-    "transactions_count": "{{count}} transação(ões)",
+    "transactions_count_zero": "{{count}} transações",
+    "transactions_count_one": "{{count}} transação",
+    "transactions_count_other": "{{count}} transações",
     "table": {
       "envelope": "Envelope"
     },
@@ -1009,7 +1025,7 @@
     },
     "your_share": "Sua parte",
     "hint": "A conta aparecerá automaticamente no envelope correspondente de cada membro. Quando marcarem como paga, o valor entrará no seu envelope.",
-    "badge_owner": "Dividida • {{paid}}/{{total}} pago",
+    "badge_owner": "Dividida com {{names}} • {{paid}}/{{total}} pago",
     "badge_participant": "Dividida por {{name}}",
     "validation": {
       "select_member": "Selecione pelo menos um membro para dividir.",
