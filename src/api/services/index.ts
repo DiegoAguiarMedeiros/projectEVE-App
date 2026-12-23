@@ -66,7 +66,7 @@ export const resetPassword = (token: string, newPassword: string) =>
 
 export const getUser = () => api.get<User>('/users/me');
 
-export const updateProfile = (payload: { name: string }) =>
+export const updateProfile = (payload: { name?: string; avatar?: string | null }) =>
   api.put('/users/profile', payload);
 
 export const changePassword = (payload: { currentPassword: string; newPassword: string }) =>

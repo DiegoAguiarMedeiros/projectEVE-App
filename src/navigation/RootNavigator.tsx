@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -48,12 +49,11 @@ import { ProcessedIncomesScreen } from 'src/features/incomes/screens/ProcessedIn
 import { GoalsScreen } from 'src/features/goals/screens/GoalsScreen';
 import { DebtsScreen } from 'src/features/debts/screens/DebtsScreen';
 import { GroupsScreen } from 'src/features/groups/screens/GroupsScreen';
-import { GroupMemberSharedScreen } from 'src/features/groups/screens/GroupMemberSharedScreen';
-import { GroupSharesSettingsScreen } from 'src/features/groups/screens/GroupSharesSettingsScreen';
 import { CardsScreen } from 'src/features/cards/screens/CardsScreen';
 import { SideMenuDrawer, SideMenuItem } from 'src/navigation/SideMenuDrawer';
 import { NotificationsScreen } from 'src/features/notifications/screens/NotificationsScreen';
 import { ProfileScreen } from 'src/features/profile/screens/ProfileScreen';
+import { getProfileAvatarSource } from 'src/features/profile/constants/avatars';
 
 const AuthStack = createNativeStackNavigator();
 const AppStack = createNativeStackNavigator();
@@ -123,7 +123,8 @@ const MainHeaderBar: React.FC<{
   disableMonthPicker?: boolean;
 }> = ({ navigation, disableMonthPicker }) => {
   const { colors } = useAppTheme();
-  const { data: unreadCount = 0 } = useUnreadNotificationsCount();
+  const { data: user } = useUser();
+  const avatarSource = getProfileAvatarSource(user?.avatar);
 
   return (
     <View
@@ -153,11 +154,21 @@ const MainHeaderBar: React.FC<{
           onPress={() => navigation.navigate('Profile')}
           style={styles.iconBtn}
         >
-          <MaterialIcons
-            name="account-circle"
-            size={24}
-            color={colors.primary.main}
-          />
+          {avatarSource ? (
+            <Image
+              source={avatarSource}
+              style={[
+                styles.headerAvatar,
+                { borderColor: colors.primary.main },
+              ]}
+            />
+          ) : (
+            <MaterialIcons
+              name="account-circle"
+              size={28}
+              color={colors.primary.main}
+            />
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -558,16 +569,6 @@ export const RootNavigator: React.FC = () => {
             options={{ title: t('notifications_panel.title') }}
           />
           <AppStack.Screen
-            name="GroupMemberShared"
-            component={GroupMemberSharedScreen}
-            options={{ title: t('groups.tabs.shared') }}
-          />
-          <AppStack.Screen
-            name="GroupSharesSettings"
-            component={GroupSharesSettingsScreen}
-            options={{ title: t('groups.share.manage_button') }}
-          />
-          <AppStack.Screen
             name="Profile"
             component={ProfileScreen}
             options={{ title: t('profile.title') }}
@@ -616,6 +617,12 @@ const styles = StyleSheet.create({
   iconBtn: {
     padding: 4,
     position: 'relative',
+  },
+  headerAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1.5,
   },
   unreadBadge: {
     position: 'absolute',

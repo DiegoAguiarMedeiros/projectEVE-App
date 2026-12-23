@@ -112,7 +112,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
         <View style={styles.inviteActions}>
           <AppButton
             testID={`notification-reject-invite-${item.id}`}
-            title={t('groups.invitations.reject')}
+            title={t('groups.invitations.decline')}
             variant="outlined"
             color="error"
             loading={inviteLoading}

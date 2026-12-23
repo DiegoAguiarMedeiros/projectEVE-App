@@ -395,6 +395,13 @@
       "allocation_remaining": "{{count}}% remaining for allocation",
       "allocation_exceeded": "Exceeded maximum by {{count}}%",
       "below_minimum_amount": "The amount allocated to this envelope is below the required minimum of {{amount}}.",
+      "allocation_mode": "Allocation type",
+      "mode_percentage": "Percentage",
+      "mode_fixed": "Fixed amount",
+      "fixed_amount_label": "Monthly fixed amount",
+      "fixed_amount_hint": "This envelope will receive at most this amount per month, even across multiple incomes.",
+      "fixed_badge": "Fixed",
+      "debts_locked_hint": "Locked to the total monthly debt installments (cannot receive more than this).",
       "save": "Save",
       "validation": {
         "name_required": "Name is required"
@@ -734,6 +741,31 @@
     "personal_info": "Personal Information",
     "change_password": "Change Password",
     "preferences": "Preferences",
+    "tabs": {
+      "personal": "Personal Info",
+      "avatar": "Profile Picture",
+      "security": "Security",
+      "appearance": "Appearance",
+      "preferences": "Preferences"
+    },
+    "avatar": {
+      "title": "Profile Picture",
+      "subtitle": "Choose one of the avatars below to personalize your profile.",
+      "choose_label": "Available avatars",
+      "selected_hint": "Avatar selected for your profile.",
+      "default_hint": "Using your name initial as the default avatar.",
+      "remove": "Remove picture",
+      "save": "Save picture",
+      "saved_success": "Profile picture updated successfully!",
+      "save_error": "Error updating profile picture.",
+      "groups": {
+        "all": "All",
+        "humans_3d": "3D Humans",
+        "humans_cartoon": "Cartoon Humans",
+        "animals_3d": "3D Animals",
+        "animals_cartoon": "Cartoon Animals"
+      }
+    },
     "layout": {
       "title": "Appearance",
       "theme": "Theme",
@@ -811,9 +843,19 @@
       "rejected": "Declined"
     },
     "tabs": {
-      "shared": "Shared",
+      "splits": "Split bills",
       "transfers": "Transfers",
       "members": "Members"
+    },
+    "splits": {
+      "empty_title": "No split transactions in this group",
+      "empty_subtitle": "When you create a transaction and split it with members of this group, it will appear here.",
+      "paid_by": "Paid by {{name}}",
+      "you": "you",
+      "total_amount": "Total amount",
+      "split_with": "Split with",
+      "status_paid": "Paid",
+      "status_pending": "Pending"
     },
     "resource_types": {
       "envelope": "Envelopes",
@@ -1019,5 +1061,11 @@
       "invalid_amount": "All split amounts must be greater than zero.",
       "exceeds_total": "The sum of splits cannot exceed the total bill amount."
     }
+  },
+  "color_picker": {
+    "custom": "Customize",
+    "hue": "Hue",
+    "saturation": "Saturation",
+    "brightness": "Brightness"
   }
 }

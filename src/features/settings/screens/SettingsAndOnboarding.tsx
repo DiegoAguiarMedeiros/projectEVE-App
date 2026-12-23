@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -59,13 +59,6 @@ export const CompleteRegistrationScreen: React.FC = () => {
 
   const { mutate: completeReg, isPending } = useCompleteRegistration();
 
-  const envelopeAllocation = useMemo(
-    () =>
-      Number(envelopes.reduce((acc, item) => acc + item.percentage, 0).toFixed(2)),
-    [envelopes]
-  );
-
-  const canFinish = envelopeAllocation === 100;
   const isLastStep = activeStep === STEP_KEYS.length - 1;
 
   const stepIcons: (keyof typeof MaterialIcons.glyphMap)[] = [
@@ -145,29 +138,6 @@ export const CompleteRegistrationScreen: React.FC = () => {
           {t('complete_registration.subtitle')}
         </Text>
 
-        {!canFinish && (
-          <View
-            style={[
-              styles.warningBox,
-              { backgroundColor: colors.warning.main },
-            ]}
-          >
-            <MaterialIcons
-              name="warning-amber"
-              size={20}
-              color={colors.warning.contrastText}
-            />
-            <Text
-              style={[
-                styles.warningText,
-                { color: colors.warning.contrastText },
-              ]}
-            >
-              {t('complete_registration.allocation_warning')}
-            </Text>
-          </View>
-        )}
-
         <ChipTabs
           tabs={tabs}
           activeIndex={activeStep}
@@ -212,10 +182,8 @@ export const CompleteRegistrationScreen: React.FC = () => {
         ) : (
           <AppButton
             title={t('complete_registration.finish')}
-            onPress={() => {
-              if (canFinish) completeReg();
-            }}
-            disabled={!canFinish || isPending}
+            onPress={() => completeReg()}
+            disabled={isPending}
             loading={isPending}
             style={{ flex: 1 }}
           />

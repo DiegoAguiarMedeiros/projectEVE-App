@@ -26,17 +26,16 @@ import {
 import { TransactionsListSkeleton } from 'src/features/transactions/components/molecules/TransactionsListSkeleton';
 import { TransactionFormModal } from 'src/features/transactions/components/organisms/TransactionFormModal';
 import { TransactionEntriesModal } from 'src/features/transactions/components/organisms/TransactionEntriesModal';
-import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import { groupTransactionsByDate } from 'src/features/transactions/utils/groupTransactionsByDate';
 import {
   CreditCards,
   Flags,
-  SharedResourceType,
   TransactionEntry,
   Transactions,
 } from 'src/types';
 import {
   fCurrency,
+  getContrastColor,
   hexWithAlpha,
   translateTransactionDescription,
 } from 'src/utils/format';
@@ -85,11 +84,6 @@ export const CardsScreen: React.FC = () => {
   const [selectedModalTxId, setSelectedModalTxId] = useState<string | null>(
     null
   );
-  const [shareTarget, setShareTarget] = useState<{
-    type: SharedResourceType;
-    id: string;
-    label: string;
-  } | null>(null);
 
   useEffect(() => {
     if (activeIdx >= cards.length && cards.length > 0) {
@@ -236,6 +230,11 @@ export const CardsScreen: React.FC = () => {
           {cards.map((card, idx) => {
             const isActive = idx === activeIdx;
             const bg = getCardColor(card);
+            const cardTextColor = getContrastColor(bg);
+            const cardMutedBg =
+              cardTextColor === '#FFFFFF'
+                ? 'rgba(255,255,255,0.22)'
+                : 'rgba(0,0,0,0.12)';
             const summary = cardsSummary?.[card.id];
             const typeLabel =
               card.type === 'Both'
@@ -263,20 +262,46 @@ export const CardsScreen: React.FC = () => {
               >
                 <View style={styles.cardTopRow}>
                   <View style={styles.cardFlagRow}>
-                    <MaterialIcons name="credit-card" size={16} color="#FFF" />
-                    <Text style={styles.cardFlagText}>{card.flag}</Text>
+                    <MaterialIcons
+                      name="credit-card"
+                      size={16}
+                      color={cardTextColor}
+                    />
+                    <Text
+                      style={[styles.cardFlagText, { color: cardTextColor }]}
+                    >
+                      {card.flag}
+                    </Text>
                   </View>
-                  <View style={styles.cardTypePill}>
-                    <Text style={styles.cardTypeText}>{typeLabel}</Text>
+                  <View
+                    style={[
+                      styles.cardTypePill,
+                      { backgroundColor: cardMutedBg },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.cardTypeText, { color: cardTextColor }]}
+                    >
+                      {typeLabel}
+                    </Text>
                   </View>
                 </View>
 
                 <View>
-                  <Text style={styles.cardName} numberOfLines={1}>
+                  <Text
+                    style={[styles.cardName, { color: cardTextColor }]}
+                    numberOfLines={1}
+                  >
                     {card.name}
                   </Text>
                   {(card.closingDay || card.dueDay) && (
-                    <Text style={styles.cardDays} numberOfLines={1}>
+                    <Text
+                      style={[
+                        styles.cardDays,
+                        { color: cardTextColor, opacity: 0.85 },
+                      ]}
+                      numberOfLines={1}
+                    >
                       {card.closingDay
                         ? t('cards_page.closing_day', { day: card.closingDay })
                         : ''}
@@ -289,10 +314,15 @@ export const CardsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.cardBottomRow}>
-                  <Text style={styles.cardTotal}>
+                  <Text style={[styles.cardTotal, { color: cardTextColor }]}>
                     {fCurrency(summary?.total ?? 0)}
                   </Text>
-                  <Text style={styles.cardCount}>
+                  <Text
+                    style={[
+                      styles.cardCount,
+                      { color: cardTextColor, opacity: 0.85 },
+                    ]}
+                  >
                     {t('cards_page.transactions_count', {
                       count: summary?.count ?? 0,
                     })}
@@ -329,7 +359,9 @@ export const CardsScreen: React.FC = () => {
               >
                 <Text
                   style={{
-                    color: active ? '#FFF' : colors.text.secondary,
+                    color: active
+                      ? getContrastColor(activeColor)
+                      : colors.text.secondary,
                     fontWeight: '700',
                     fontSize: 13,
                   }}
@@ -657,25 +689,6 @@ export const CardsScreen: React.FC = () => {
                           {isDebit ? '−' : '+'} {fCurrency(displayAmount)}
                         </Text>
                       }
-                      inlineAction={
-                        <TouchableOpacity
-                          testID={`share-tx-${tx.id}`}
-                          onPress={() =>
-                            setShareTarget({
-                              type: 'transaction',
-                              id: tx.id,
-                              label: translatedDesc,
-                            })
-                          }
-                          style={{ padding: 4 }}
-                        >
-                          <MaterialIcons
-                            name="share"
-                            size={17}
-                            color={colors.text.secondary}
-                          />
-                        </TouchableOpacity>
-                      }
                       onPress={() =>
                         supportsEntries && entryCount > 1
                           ? setSelectedModalTxId(tx.id)
@@ -717,14 +730,6 @@ export const CardsScreen: React.FC = () => {
         referenceYear={year}
         referenceMonth={month}
         data={editingTx}
-      />
-
-      <ShareWithGroupModal
-        visible={Boolean(shareTarget)}
-        onClose={() => setShareTarget(null)}
-        resourceType={shareTarget?.type}
-        resourceId={shareTarget?.id}
-        resourceLabel={shareTarget?.label}
       />
     </View>
   );

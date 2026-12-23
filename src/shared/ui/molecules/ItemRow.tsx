@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Image,
+  ImageSourcePropType,
   Modal,
   Platform,
   StyleSheet,
@@ -22,6 +24,7 @@ export interface ItemRowProps {
   avatarBg: string;
   avatarIcon: keyof typeof MaterialIcons.glyphMap;
   avatarIconColor: string;
+  avatarImage?: ImageSourcePropType;
   title: string;
   subtitle?: React.ReactNode;
   amount: React.ReactNode;
@@ -36,6 +39,7 @@ export const ItemRow: React.FC<ItemRowProps> = ({
   avatarBg,
   avatarIcon,
   avatarIconColor,
+  avatarImage,
   title,
   subtitle,
   amount,
@@ -79,9 +83,13 @@ export const ItemRow: React.FC<ItemRowProps> = ({
         }
         style={styles.row}
       >
-        <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
-          <MaterialIcons name={avatarIcon} size={18} color={avatarIconColor} />
-        </View>
+        {avatarImage ? (
+          <Image source={avatarImage} style={styles.avatarImage} />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
+            <MaterialIcons name={avatarIcon} size={18} color={avatarIconColor} />
+          </View>
+        )}
 
         <View style={styles.middle}>
           <Text
@@ -190,6 +198,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
   },
   middle: {
     flex: 1,

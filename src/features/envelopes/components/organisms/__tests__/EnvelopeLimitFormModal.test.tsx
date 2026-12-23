@@ -93,6 +93,8 @@ describe('EnvelopeLimitFormModal (Organism)', () => {
       name: 'leisure',
       color: '#1877F2',
       percentage: 0,
+      allocationType: 'percentage',
+      fixedAmount: null,
     });
   });
 
@@ -115,7 +117,63 @@ describe('EnvelopeLimitFormModal (Organism)', () => {
       name: 'Viagem',
       color: '#1877F2',
       percentage: 0,
+      allocationType: 'percentage',
+      fixedAmount: null,
       order: 3,
+    });
+  });
+
+  it('allows selecting any custom free color for an envelope', async () => {
+    const onClose = jest.fn();
+    const { getByTestId } = render(
+      <EnvelopeLimitFormModal
+        visible
+        onClose={onClose}
+        data={envelope}
+        allEnvelopes={allEnvelopes}
+      />
+    );
+
+    fireEvent.changeText(
+      getByTestId('envelope-color-picker-hex-input'),
+      '#8A05BE'
+    );
+    fireEvent.press(getByTestId('modal-submit-button'));
+    await Promise.resolve();
+
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      id: 'env-1',
+      name: 'leisure',
+      color: '#8A05BE',
+      percentage: 10,
+      allocationType: 'percentage',
+      fixedAmount: null,
+    });
+  });
+
+  it('allows configuring a fixed monthly amount for an envelope', async () => {
+    const onClose = jest.fn();
+    const { getByTestId } = render(
+      <EnvelopeLimitFormModal
+        visible
+        onClose={onClose}
+        data={envelope}
+        allEnvelopes={allEnvelopes}
+      />
+    );
+
+    fireEvent.press(getByTestId('envelope-mode-fixed'));
+    fireEvent.changeText(getByTestId('envelope-fixed-amount-input'), '20000');
+    fireEvent.press(getByTestId('modal-submit-button'));
+    await Promise.resolve();
+
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      id: 'env-1',
+      name: 'leisure',
+      color: '#1877F2',
+      percentage: 0,
+      allocationType: 'fixed',
+      fixedAmount: 200,
     });
   });
 

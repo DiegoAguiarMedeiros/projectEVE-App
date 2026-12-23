@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useToast } from 'src/components/Toast';
 import {
   CreateGroupPayload,
-  SharedResourceType,
-  ShareResourcePayload,
   TransferGroupFundsPayload,
   UpdateGroupPayload,
 } from 'src/types';
@@ -14,13 +12,10 @@ import {
   inviteGroupMember,
   listGroupInvitations,
   listGroups,
-  listGroupShares,
+  listGroupSplits,
   listGroupTransfers,
-  listSharesByResource,
   removeGroupMember,
   respondGroupInvitation,
-  revokeGroupShare,
-  shareResourceWithGroup,
   transferGroupFunds,
   updateGroup,
 } from './groupsService';
@@ -39,23 +34,11 @@ export function useGroupInvitations() {
   });
 }
 
-export function useGroupShares(groupId: string, year: number, month: number) {
+export function useGroupSplits(groupId: string) {
   return useQuery({
-    queryKey: ['group-shares', groupId, year, month],
-    queryFn: () => listGroupShares(groupId, year, month),
-    enabled: Boolean(groupId && year && month),
-  });
-}
-
-export function useSharesByResource(
-  resourceType?: SharedResourceType,
-  resourceId?: string,
-  enabled = true
-) {
-  return useQuery({
-    queryKey: ['group-shares', 'by-resource', resourceType, resourceId],
-    queryFn: () => listSharesByResource(resourceType!, resourceId!),
-    enabled: Boolean(enabled && resourceType && resourceId),
+    queryKey: ['group-splits', groupId],
+    queryFn: () => listGroupSplits(groupId),
+    enabled: Boolean(groupId),
   });
 }
 
@@ -111,7 +94,7 @@ export function useDeleteGroup() {
     onSuccess: () => {
       showToast(t('groups.notifications.deleted'), 'success');
       queryClient.invalidateQueries({ queryKey: ['groups'] });
-      queryClient.invalidateQueries({ queryKey: ['group-shares'] });
+      queryClient.invalidateQueries({ queryKey: ['group-splits'] });
       queryClient.invalidateQueries({ queryKey: ['group-transfers'] });
     },
     onError: (err: any) => {
@@ -187,44 +170,8 @@ export function useRemoveGroupMember() {
         'success'
       );
       queryClient.invalidateQueries({ queryKey: ['groups'] });
-      queryClient.invalidateQueries({ queryKey: ['group-shares'] });
+      queryClient.invalidateQueries({ queryKey: ['group-splits'] });
       queryClient.invalidateQueries({ queryKey: ['group-transfers'] });
-    },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'errors.unexpected';
-      showToast(t(msg), 'error');
-    },
-  });
-}
-
-export function useShareResourceWithGroup() {
-  const queryClient = useQueryClient();
-  const { t } = useTranslation();
-  const { showToast } = useToast();
-  return useMutation({
-    mutationFn: (payload: { groupId: string; data: ShareResourcePayload }) =>
-      shareResourceWithGroup(payload),
-    onSuccess: () => {
-      showToast(t('groups.notifications.item_shared'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['group-shares'] });
-    },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'errors.unexpected';
-      showToast(t(msg), 'error');
-    },
-  });
-}
-
-export function useRevokeGroupShare() {
-  const queryClient = useQueryClient();
-  const { t } = useTranslation();
-  const { showToast } = useToast();
-  return useMutation({
-    mutationFn: (payload: { groupId: string; shareId: string }) =>
-      revokeGroupShare(payload),
-    onSuccess: () => {
-      showToast(t('groups.notifications.share_revoked'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['group-shares'] });
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

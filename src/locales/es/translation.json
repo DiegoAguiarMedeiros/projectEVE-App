@@ -398,6 +398,13 @@
       "allocation_remaining": "Faltan {{count}}% para la asignación",
       "allocation_exceeded": "Excedió {{count}}% del máximo",
       "below_minimum_amount": "El monto asignado a este sobre está por debajo del mínimo necesario de {{amount}}.",
+      "allocation_mode": "Tipo de asignación",
+      "mode_percentage": "Porcentaje",
+      "mode_fixed": "Valor fijo",
+      "fixed_amount_label": "Valor fijo mensual",
+      "fixed_amount_hint": "Este sobre recibirá como máximo este monto por mes, incluso procesando varios ingresos.",
+      "fixed_badge": "Fijo",
+      "debts_locked_hint": "Bloqueado al valor total de las cuotas de deudas del mes (no recibe más que esto).",
       "save": "Guardar",
       "validation": {
         "name_required": "Nombre es obligatorio"
@@ -737,6 +744,31 @@
     "personal_info": "Información Personal",
     "change_password": "Cambiar Contraseña",
     "preferences": "Preferencias",
+    "tabs": {
+      "personal": "Datos Personales",
+      "avatar": "Foto de Perfil",
+      "security": "Seguridad",
+      "appearance": "Apariencia",
+      "preferences": "Preferencias"
+    },
+    "avatar": {
+      "title": "Foto de Perfil",
+      "subtitle": "Elige uno de los avatares de abajo para personalizar tu perfil.",
+      "choose_label": "Avatares disponibles",
+      "selected_hint": "Avatar seleccionado para tu perfil.",
+      "default_hint": "Usando la inicial de tu nombre como avatar predeterminado.",
+      "remove": "Quitar imagen",
+      "save": "Guardar imagen",
+      "saved_success": "¡Foto de perfil actualizada con éxito!",
+      "save_error": "Error al actualizar la foto de perfil.",
+      "groups": {
+        "all": "Todos",
+        "humans_3d": "Humanos 3D",
+        "humans_cartoon": "Humanos Dibujo",
+        "animals_3d": "Animales 3D",
+        "animals_cartoon": "Animales Dibujo"
+      }
+    },
     "layout": {
       "title": "Apariencia",
       "theme": "Tema",
@@ -814,9 +846,19 @@
       "rejected": "Rechazado"
     },
     "tabs": {
-      "shared": "Compartidos",
+      "splits": "Cuentas divididas",
       "transfers": "Transferencias",
       "members": "Miembros"
+    },
+    "splits": {
+      "empty_title": "No hay transacciones divididas en este grupo",
+      "empty_subtitle": "Cuando crees una transacción y la dividas con miembros de este grupo, aparecerá aquí.",
+      "paid_by": "Pagado por {{name}}",
+      "you": "tú",
+      "total_amount": "Monto total",
+      "split_with": "Dividida con",
+      "status_paid": "Pagado",
+      "status_pending": "Pendiente"
     },
     "resource_types": {
       "envelope": "Sobres",
@@ -1022,5 +1064,11 @@
       "invalid_amount": "Todos los valores divididos deben ser mayores que cero.",
       "exceeds_total": "La suma de las partes no puede superar el valor total de la cuenta."
     }
+  },
+  "color_picker": {
+    "custom": "Personalizar",
+    "hue": "Tono",
+    "saturation": "Saturación",
+    "brightness": "Brillo"
   }
 }

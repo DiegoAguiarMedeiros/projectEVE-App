@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
-import { BaseFormModal, FormInput } from 'src/shared/ui';
+import { BaseFormModal, ColorPickerField, FormInput } from 'src/shared/ui';
 import {
   useCreateCreditCards,
   useDeleteCreditCards,
@@ -32,6 +32,7 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
   const [type, setType] = useState<CardType>('Credit');
   const [closingDay, setClosingDay] = useState('');
   const [dueDay, setDueDay] = useState('');
+  const [color, setColor] = useState('#1A4D8F');
   const [errName, setErrName] = useState<string | null>(null);
   const [errClosingDay, setErrClosingDay] = useState<string | null>(null);
   const [errDueDay, setErrDueDay] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
       setType(data?.type ?? 'Credit');
       setClosingDay(data?.closingDay ? String(data.closingDay) : '');
       setDueDay(data?.dueDay ? String(data.dueDay) : '');
+      setColor(data?.color || '#1A4D8F');
       setErrName(null);
       setErrClosingDay(null);
       setErrDueDay(null);
@@ -92,6 +94,7 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
           type,
           closingDay: payloadClosingDay,
           dueDay: payloadDueDay,
+          color,
           active: data.active,
           userId: data.userId,
         });
@@ -102,6 +105,7 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
           type,
           closingDay: payloadClosingDay,
           dueDay: payloadDueDay,
+          color,
         });
       }
       onClose();
@@ -229,6 +233,15 @@ export const CreditCardFormModal: React.FC<CreditCardFormModalProps> = ({
           </View>
         </View>
       )}
+
+      <View style={{ marginTop: 14 }}>
+        <ColorPickerField
+          testID="credit-card-color-picker"
+          label={t('settings.envelope.color')}
+          value={color}
+          onChange={setColor}
+        />
+      </View>
     </BaseFormModal>
   );
 };

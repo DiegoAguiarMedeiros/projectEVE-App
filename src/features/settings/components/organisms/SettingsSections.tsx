@@ -9,7 +9,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
 import { ItemRow } from 'src/shared/ui';
-import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import {
   CreditCardFormModal,
   DebtFormModal,
@@ -186,8 +185,11 @@ export const EnvelopesLimitsSection: React.FC<{
 
       <View style={{ gap: 10 }}>
         {envelopes.map((env) => {
-          const envVal = (env.percentage / 100) * income;
-          const belowMin = env.minAmount && income > 0 && envVal < env.minAmount;
+          const isFixed = env.allocationType === 'fixed' || env.name === 'debts';
+          const envVal = isFixed
+            ? (env.fixedAmount ?? (env.percentage / 100) * income)
+            : (env.percentage / 100) * income;
+          const belowMin = env.minAmount && (isFixed || income > 0) && envVal < env.minAmount;
 
           return (
             <TouchableOpacity
@@ -206,15 +208,37 @@ export const EnvelopesLimitsSection: React.FC<{
               ]}
             >
               <View style={styles.envCardHeader}>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: '700',
-                    color: colors.text.primary,
-                  }}
-                >
-                  {t(env.name)}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: '700',
+                      color: colors.text.primary,
+                    }}
+                  >
+                    {t(env.name)}
+                  </Text>
+                  {isFixed && (
+                    <View
+                      style={{
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        borderRadius: 6,
+                        backgroundColor: hexWithAlpha(env.color || colors.primary.main, 0.16),
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: '700',
+                          color: colors.text.primary,
+                        }}
+                      >
+                        {t('settings.envelope.fixed_badge')}
+                      </Text>
+                    </View>
+                  )}
+                </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   {belowMin ? (
                     <MaterialIcons
@@ -223,7 +247,7 @@ export const EnvelopesLimitsSection: React.FC<{
                       color={colors.warning.main}
                     />
                   ) : null}
-                  {income > 0 && (
+                  {(isFixed || income > 0) && (
                     <Text
                       style={{
                         fontSize: 13,
@@ -247,7 +271,7 @@ export const EnvelopesLimitsSection: React.FC<{
                   style={[
                     styles.envPctFill,
                     {
-                      width: `${Math.min(100, Math.max(0, env.percentage))}%`,
+                      width: isFixed ? '100%' : `${Math.min(100, Math.max(0, env.percentage))}%`,
                       backgroundColor: hexWithAlpha(env.color || '#1877F2', 0.78),
                     },
                   ]}
@@ -267,7 +291,7 @@ export const EnvelopesLimitsSection: React.FC<{
                         color: colors.text.primary,
                       }}
                     >
-                      {Number(env.percentage.toFixed(2))}%
+                      {isFixed ? fCurrency(envVal) : `${Number(env.percentage.toFixed(2))}%`}
                     </Text>
                   </View>
                 </View>
@@ -397,7 +421,6 @@ export const FixedExpensesSection: React.FC<{
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FixedExpenses | null>(null);
-  const [sharingItem, setSharingItem] = useState<FixedExpenses | null>(null);
 
   useOpenAddOnTrigger(addTrigger, () => {
     setEditing(null);
@@ -474,19 +497,6 @@ export const FixedExpensesSection: React.FC<{
                     - {fCurrency(item.amount)}
                   </Text>
                 }
-                inlineAction={
-                  <TouchableOpacity
-                    testID={`share-fixed-expense-${item.id}`}
-                    onPress={() => setSharingItem(item)}
-                    style={{ padding: 4 }}
-                  >
-                    <MaterialIcons
-                      name="share"
-                      size={18}
-                      color={colors.text.secondary}
-                    />
-                  </TouchableOpacity>
-                }
                 onPress={() => {
                   setEditing(item);
                   setModalOpen(true);
@@ -502,14 +512,6 @@ export const FixedExpensesSection: React.FC<{
         onClose={() => setModalOpen(false)}
         data={editing}
         envelopes={envelopes}
-      />
-
-      <ShareWithGroupModal
-        visible={Boolean(sharingItem)}
-        onClose={() => setSharingItem(null)}
-        resourceType="fixed_expense"
-        resourceId={sharingItem?.id}
-        resourceLabel={sharingItem?.description}
       />
     </View>
   );
@@ -653,9 +655,13 @@ export const CreditCardsSection: React.FC<{
             <ItemRow
               key={item.id}
               hideDivider={idx === items.length - 1}
-              avatarBg={colors.primary.lighter}
+              avatarBg={
+                item.color
+                  ? hexWithAlpha(item.color, 0.16)
+                  : colors.primary.lighter
+              }
               avatarIcon="credit-card"
-              avatarIconColor={colors.primary.main}
+              avatarIconColor={item.color || colors.primary.main}
               title={item.name}
               amount={
                 <View

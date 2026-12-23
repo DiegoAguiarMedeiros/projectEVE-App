@@ -4,11 +4,8 @@ import {
   GroupDTO,
   GroupInvitationDTO,
   GroupMemberDTO,
-  GroupShareDTO,
-  GroupSharesResponseDTO,
+  GroupSplitTransactionDTO,
   GroupTransferDTO,
-  SharedResourceType,
-  ShareResourcePayload,
   TransferGroupFundsPayload,
   UpdateGroupPayload,
 } from 'src/types';
@@ -74,44 +71,13 @@ export const removeGroupMember = async (payload: {
   );
 };
 
-export const shareResourceWithGroup = async (payload: {
-  groupId: string;
-  data: ShareResourcePayload;
-}): Promise<GroupShareDTO[]> => {
-  const res = await api.post<GroupShareDTO[]>(
-    `/groups/${payload.groupId}/shares`,
-    payload.data
+export const listGroupSplits = async (
+  groupId: string
+): Promise<GroupSplitTransactionDTO[]> => {
+  const res = await api.get<GroupSplitTransactionDTO[]>(
+    `/groups/${groupId}/splits`
   );
   return res.data;
-};
-
-export const listGroupShares = async (
-  groupId: string,
-  year: number,
-  month: number
-): Promise<GroupSharesResponseDTO> => {
-  const res = await api.get<GroupSharesResponseDTO>(
-    `/groups/${groupId}/shares`,
-    { params: { year, month } }
-  );
-  return res.data;
-};
-
-export const listSharesByResource = async (
-  resourceType: SharedResourceType,
-  resourceId: string
-): Promise<GroupShareDTO[]> => {
-  const res = await api.get<GroupShareDTO[]>('/groups/shares/by-resource', {
-    params: { resourceType, resourceId },
-  });
-  return res.data;
-};
-
-export const revokeGroupShare = async (payload: {
-  groupId: string;
-  shareId: string;
-}): Promise<void> => {
-  await api.delete(`/groups/${payload.groupId}/shares/${payload.shareId}`);
 };
 
 export const transferGroupFunds = async (payload: {

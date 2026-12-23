@@ -22,10 +22,9 @@ import { RealEnvelopeCard } from 'src/features/envelopes/components/molecules/Re
 import { TransactionsListSkeleton } from 'src/features/transactions/components/molecules/TransactionsListSkeleton';
 import { TransactionFormModal } from 'src/features/transactions/components/organisms/TransactionFormModal';
 import { TransactionEntriesModal } from 'src/features/transactions/components/organisms/TransactionEntriesModal';
-import { ShareWithGroupModal } from 'src/features/groups/components/ShareWithGroupModal';
 import { groupTransactionsByDate } from 'src/features/transactions/utils/groupTransactionsByDate';
 import { ItemRow } from 'src/shared/ui';
-import { SharedResourceType, TransactionEntry, Transactions } from 'src/types';
+import { TransactionEntry, Transactions } from 'src/types';
 import {
   fCurrency,
   hexWithAlpha,
@@ -62,11 +61,6 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
   const [editingTx, setEditingTx] = useState<Transactions | null>(null);
   const [selectedModalTxId, setSelectedModalTxId] = useState<string | null>(null);
   const [fabExpanded, setFabExpanded] = useState(false);
-  const [shareTarget, setShareTarget] = useState<{
-    type: SharedResourceType;
-    id: string;
-    label: string;
-  } | null>(null);
 
   useEffect(() => {
     if (envelopes.length > 0 && currentIndex >= envelopes.length) {
@@ -236,33 +230,6 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
               </TouchableOpacity>
             );
           })}
-          {activeEnvelope && (
-            <TouchableOpacity
-              testID="share-active-envelope-btn"
-              onPress={() =>
-                setShareTarget({
-                  type: 'envelope',
-                  id: activeEnvelope.id,
-                  label: activeEnvelope.name,
-                })
-              }
-              style={[
-                styles.filterTab,
-                {
-                  backgroundColor: colors.background.paper,
-                  borderColor: colors.border,
-                  flex: 0,
-                  paddingHorizontal: 12,
-                },
-              ]}
-            >
-              <MaterialIcons
-                name="share"
-                size={16}
-                color={activeEnvelope.color || colors.primary.main}
-              />
-            </TouchableOpacity>
-          )}
         </View>
 
         <View
@@ -541,25 +508,6 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                           {isDebit ? '−' : '+'} {fCurrency(tx.amount)}
                         </Text>
                       }
-                      inlineAction={
-                        <TouchableOpacity
-                          testID={`share-tx-${tx.id}`}
-                          onPress={() =>
-                            setShareTarget({
-                              type: 'transaction',
-                              id: tx.id,
-                              label: translatedDesc,
-                            })
-                          }
-                          style={{ padding: 4 }}
-                        >
-                          <MaterialIcons
-                            name="share"
-                            size={17}
-                            color={colors.text.secondary}
-                          />
-                        </TouchableOpacity>
-                      }
                       onPress={() =>
                         supportsEntries && entryCount > 1
                           ? setSelectedModalTxId(tx.id)
@@ -664,14 +612,6 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
         referenceMonth={month}
         data={editingTx}
         supportsEntries={supportsEntries}
-      />
-
-      <ShareWithGroupModal
-        visible={Boolean(shareTarget)}
-        onClose={() => setShareTarget(null)}
-        resourceType={shareTarget?.type}
-        resourceId={shareTarget?.id}
-        resourceLabel={shareTarget?.label}
       />
     </View>
   );

@@ -17,9 +17,11 @@ export function useUser() {
 export function useUpdateUser(onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string }) => apiService.updateProfile(payload),
+    mutationFn: (payload: { name?: string; avatar?: string | null }) =>
+      apiService.updateProfile(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
       onSuccess?.();
     },
   });
@@ -41,6 +43,7 @@ export function useCompleteRegistration(onSuccess?: () => void) {
     mutationFn: () => apiService.completeRegistration(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
       onSuccess?.();
     },
     onError: () => {

@@ -53,11 +53,14 @@ export const MonthYearPickerHeader: React.FC<{ disabled?: boolean }> = ({
     .sort((a, b) => a - b);
 
   const currentYear = new Date().getFullYear();
-  const yearRangeStart = processedYears.length > 0 ? processedYears[0] : year;
+  const yearRangeStart =
+    processedYears.length > 0
+      ? Math.min(processedYears[0], currentYear - 1)
+      : currentYear - 1;
   const yearRangeEnd =
     processedYears.length > 0
-      ? Math.max(processedYears[processedYears.length - 1] + 1, currentYear)
-      : year;
+      ? Math.max(processedYears[processedYears.length - 1] + 1, currentYear + 1)
+      : currentYear + 1;
 
   const allYears = Array.from(
     { length: yearRangeEnd - yearRangeStart + 1 },

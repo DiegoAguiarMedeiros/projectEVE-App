@@ -4,28 +4,20 @@ import Slider from '@react-native-community/slider';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
-import { BaseFormModal, CurrencyInput, FormInput } from 'src/shared/ui';
+import {
+  BaseFormModal,
+  ColorPickerField,
+  CurrencyInput,
+  FormInput,
+} from 'src/shared/ui';
 import {
   useCreateEnvelopes,
   useDeleteEnvelopes,
   useUpdateEnvelopes,
 } from 'src/features/envelopes/api/useEnvelopesApi';
 import { useIncomeStore } from 'src/store/useIncomeStore';
-import { Envelopes } from 'src/types';
+import { EnvelopeAllocationType, Envelopes } from 'src/types';
 import { fCurrency } from 'src/utils/format';
-
-const PRESET_COLORS = [
-  '#1877F2',
-  '#22C55E',
-  '#FFAB00',
-  '#FF5630',
-  '#8E33FF',
-  '#00B8D9',
-  '#4ECDC4',
-  '#EC4899',
-  '#6366F1',
-  '#14B8A6',
-];
 
 export interface EnvelopeLimitFormModalProps {
   visible: boolean;
@@ -50,26 +42,35 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
   const [name, setName] = useState('');
   const [errName, setErrName] = useState<string | null>(null);
   const [color, setColor] = useState('#1877F2');
+  const [allocationType, setAllocationType] = useState<EnvelopeAllocationType>('percentage');
   const [percentage, setPercentage] = useState(0);
   const [valueInput, setValueInput] = useState('');
+  const [fixedAmountInput, setFixedAmountInput] = useState('');
 
   const isEditing = Boolean(data?.id);
   const isDebts = data?.name === 'debts';
   const isProtected = data?.name === 'debts' || data?.name === 'goals';
+  const isFixedMode = !isDebts && allocationType === 'fixed';
 
   const usedByOthers = allEnvelopes
-    .filter((e) => e.id !== data?.id)
+    .filter((e) => e.id !== data?.id && e.allocationType !== 'fixed')
     .reduce((sum, e) => sum + e.percentage, 0);
   const maxPercentage = Math.max(0, 100 - usedByOthers);
   const availablePercentage = Number(maxPercentage.toFixed(2));
   const maxValue = Number(((maxPercentage / 100) * income).toFixed(2));
-  const isValueAboveMax = !isDebts && Number(valueInput || 0) > maxValue;
+  const isValueAboveMax = !isDebts && !isFixedMode && income > 0 && Number(valueInput || 0) > maxValue;
+  const parsedFixedAmount = Number.parseFloat(fixedAmountInput || '0');
+  const isFixedInvalid = isFixedMode && (Number.isNaN(parsedFixedAmount) || parsedFixedAmount < 0);
+  const debtsDisplayValue = isDebts && data?.fixedAmount != null
+    ? data.fixedAmount
+    : ((percentage / 100) * income);
 
   useEffect(() => {
     if (visible) {
       if (data) {
         setName(data.name);
         setColor(data.color || '#1877F2');
+        setAllocationType(data.allocationType === 'fixed' ? 'fixed' : 'percentage');
         setPercentage(data.percentage || 0);
         const currentIncome = useIncomeStore.getState().income;
         if (currentIncome > 0) {
@@ -77,11 +78,14 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
         } else {
           setValueInput('');
         }
+        setFixedAmountInput(data.fixedAmount != null ? Number(data.fixedAmount).toFixed(2) : '');
       } else {
         setName('');
         setColor('#1877F2');
+        setAllocationType('percentage');
         setPercentage(0);
         setValueInput('');
+        setFixedAmountInput('');
       }
       setErrName(null);
     }
@@ -112,7 +116,7 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (isValueAboveMax) return;
+    if (isValueAboveMax || isFixedInvalid) return;
     if (!isEditing) {
       const trimmedName = name.trim();
       if (!trimmedName || trimmedName.length < 2) {
@@ -122,19 +126,28 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
       setErrName(null);
     }
 
+    const nextPercentage = isFixedMode ? 0 : percentage;
+    const nextFixedAmount = isFixedMode
+      ? Math.max(0, Number.parseFloat(fixedAmountInput || '0') || 0)
+      : null;
+
     try {
       if (isEditing && data) {
         await updateMutation.mutateAsync({
           id: data.id,
           name: data.name,
           color,
-          percentage,
+          percentage: nextPercentage,
+          allocationType: isDebts ? 'fixed' : allocationType,
+          fixedAmount: isDebts ? (data.fixedAmount ?? null) : nextFixedAmount,
         });
       } else {
         await createMutation.mutateAsync({
           name: name.trim(),
           color,
-          percentage,
+          percentage: nextPercentage,
+          allocationType,
+          fixedAmount: nextFixedAmount,
           order: allEnvelopes.length + 1,
         });
       }
@@ -154,8 +167,13 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
     }
   };
 
+  const currentAllocatedValue = isFixedMode
+    ? Number(fixedAmountInput || 0)
+    : Number(valueInput || 0);
   const belowMinimum =
-    data?.minAmount && income > 0 && Number(valueInput || 0) < data.minAmount;
+    data?.minAmount &&
+    (isFixedMode || income > 0) &&
+    currentAllocatedValue < data.minAmount;
 
   return (
     <BaseFormModal
@@ -169,7 +187,8 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
       deleteLoading={deleteMutation.isPending}
       disabled={
         isValueAboveMax ||
-        (!isDebts && Number((percentage + usedByOthers).toFixed(2)) > 100)
+        isFixedInvalid ||
+        (!isDebts && !isFixedMode && Number((percentage + usedByOthers).toFixed(2)) > 100)
       }
     >
       {!isEditing && (
@@ -184,125 +203,217 @@ export const EnvelopeLimitFormModal: React.FC<EnvelopeLimitFormModalProps> = ({
           error={errName}
         />
       )}
-      <Text style={[styles.fieldTitle, { color: colors.text.secondary }]}>
-        {t('settings.envelope.color')}
-      </Text>
-      <View style={styles.colorRow}>
-        {PRESET_COLORS.map((c) => (
-          <TouchableOpacity
-            key={c}
-            onPress={() => setColor(c)}
-            style={[
-              styles.colorDot,
-              {
-                backgroundColor: c,
-                borderWidth: color.toLowerCase() === c.toLowerCase() ? 3 : 0,
-                borderColor: colors.text.primary,
-              },
-            ]}
-          />
-        ))}
-      </View>
+      <ColorPickerField
+        testID="envelope-color-picker"
+        label={t('settings.envelope.color')}
+        value={color}
+        onChange={setColor}
+      />
 
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          marginTop: 14,
-          marginBottom: 8,
-        }}
-      >
-        <Text
-          style={{
-            color: colors.text.primary,
-            fontWeight: '700',
-            fontSize: 14,
-          }}
-        >
-          {t('settings.envelope.percentage', {
-            count: Number(percentage.toFixed(2)),
-          })}
-        </Text>
-        {!isDebts && (
-          <Text style={{ color: colors.text.secondary, fontSize: 12 }}>
-            {availablePercentage}% disponível
+      {!isDebts && (
+        <View style={{ marginTop: 14, marginBottom: 8 }}>
+          <Text
+            style={{
+              color: colors.text.primary,
+              fontWeight: '700',
+              fontSize: 13,
+              marginBottom: 8,
+            }}
+          >
+            {t('settings.envelope.allocation_mode')}
           </Text>
-        )}
-      </View>
-
-      {income > 0 && !isDebts && (
-        <CurrencyInput
-          testID="envelope-value-input"
-          label={t('settings.envelope.value_input')}
-          value={valueInput}
-          onChange={handleValueInputChange}
-          error={isValueAboveMax}
-          helperText={
-            isValueAboveMax
-              ? t('settings.envelope.max_value_exceeded', {
-                  value: fCurrency(maxValue),
-                })
-              : undefined
-          }
-        />
+          <View
+            style={[
+              styles.modeSelector,
+              { borderColor: colors.border, backgroundColor: colors.background.default },
+            ]}
+          >
+            <TouchableOpacity
+              testID="envelope-mode-percentage"
+              onPress={() => setAllocationType('percentage')}
+              style={[
+                styles.modeBtn,
+                allocationType === 'percentage' && { backgroundColor: colors.primary.main },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeBtnText,
+                  { color: allocationType === 'percentage' ? '#FFF' : colors.text.primary },
+                ]}
+              >
+                {t('settings.envelope.mode_percentage')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="envelope-mode-fixed"
+              onPress={() => setAllocationType('fixed')}
+              style={[
+                styles.modeBtn,
+                allocationType === 'fixed' && { backgroundColor: colors.primary.main },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeBtnText,
+                  { color: allocationType === 'fixed' ? '#FFF' : colors.text.primary },
+                ]}
+              >
+                {t('settings.envelope.mode_fixed')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       )}
 
-      {belowMinimum ? (
-        <View
-          style={[
-            styles.warningBanner,
-            {
-              backgroundColor: colors.warning.lighter,
-              borderColor: colors.warning.main,
-            },
-          ]}
-        >
-          <MaterialIcons
-            name="warning-amber"
-            size={18}
-            color={colors.warning.dark}
-          />
-          <Text
-            style={{ color: colors.warning.darker, fontSize: 12, flex: 1 }}
-          >
-            {t('settings.envelope.below_minimum_amount', {
-              amount: fCurrency(data?.minAmount),
-            })}
+      {isDebts ? (
+        <View style={{ marginTop: 14, gap: 6 }}>
+          <Text style={{ color: colors.text.primary, fontWeight: '700', fontSize: 14 }}>
+            {t('settings.envelope.fixed_amount_label')}: {fCurrency(debtsDisplayValue)}
+          </Text>
+          <Text style={{ color: colors.text.secondary, fontSize: 12 }}>
+            {t('settings.envelope.debts_locked_hint')}
           </Text>
         </View>
-      ) : null}
+      ) : isFixedMode ? (
+        <View style={{ marginTop: 6 }}>
+          <CurrencyInput
+            testID="envelope-fixed-amount-input"
+            label={t('settings.envelope.fixed_amount_label')}
+            value={fixedAmountInput}
+            onChange={setFixedAmountInput}
+          />
+          {belowMinimum ? (
+            <View
+              style={[
+                styles.warningBanner,
+                {
+                  backgroundColor: colors.warning.lighter,
+                  borderColor: colors.warning.main,
+                },
+              ]}
+            >
+              <MaterialIcons
+                name="warning-amber"
+                size={18}
+                color={colors.warning.dark}
+              />
+              <Text
+                style={{ color: colors.warning.darker, fontSize: 12, flex: 1 }}
+              >
+                {t('settings.envelope.below_minimum_amount', {
+                  amount: fCurrency(data?.minAmount),
+                })}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={{ color: colors.text.secondary, fontSize: 12, marginTop: 4 }}>
+            {t('settings.envelope.fixed_amount_hint')}
+          </Text>
+        </View>
+      ) : (
+        <>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              marginTop: 8,
+              marginBottom: 8,
+            }}
+          >
+            <Text
+              style={{
+                color: colors.text.primary,
+                fontWeight: '700',
+                fontSize: 14,
+              }}
+            >
+              {t('settings.envelope.percentage', {
+                count: Number(percentage.toFixed(2)),
+              })}
+            </Text>
+            <Text style={{ color: colors.text.secondary, fontSize: 12 }}>
+              {availablePercentage}% disponível
+            </Text>
+          </View>
 
-      <Slider
-        style={{ width: '100%', height: 40 }}
-        minimumValue={0}
-        maximumValue={isDebts ? 100 : Math.max(maxPercentage, 1)}
-        step={0.5}
-        value={percentage}
-        onValueChange={handleSliderChange}
-        disabled={isDebts}
-        minimumTrackTintColor={color}
-        maximumTrackTintColor={colors.border}
-        thumbTintColor={color}
-      />
+          {income > 0 && (
+            <CurrencyInput
+              testID="envelope-value-input"
+              label={t('settings.envelope.value_input')}
+              value={valueInput}
+              onChange={handleValueInputChange}
+              error={isValueAboveMax}
+              helperText={
+                isValueAboveMax
+                  ? t('settings.envelope.max_value_exceeded', {
+                      value: fCurrency(maxValue),
+                    })
+                  : undefined
+              }
+            />
+          )}
+
+          {belowMinimum ? (
+            <View
+              style={[
+                styles.warningBanner,
+                {
+                  backgroundColor: colors.warning.lighter,
+                  borderColor: colors.warning.main,
+                },
+              ]}
+            >
+              <MaterialIcons
+                name="warning-amber"
+                size={18}
+                color={colors.warning.dark}
+              />
+              <Text
+                style={{ color: colors.warning.darker, fontSize: 12, flex: 1 }}
+              >
+                {t('settings.envelope.below_minimum_amount', {
+                  amount: fCurrency(data?.minAmount),
+                })}
+              </Text>
+            </View>
+          ) : null}
+
+          <Slider
+            style={{ width: '100%', height: 40 }}
+            minimumValue={0}
+            maximumValue={Math.max(maxPercentage, 1)}
+            step={0.5}
+            value={percentage}
+            onValueChange={handleSliderChange}
+            minimumTrackTintColor={color}
+            maximumTrackTintColor={colors.border}
+            thumbTintColor={color}
+          />
+        </>
+      )}
     </BaseFormModal>
   );
 };
 
 const styles = StyleSheet.create({
-  fieldTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  colorRow: {
+  modeSelector: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 3,
+    gap: 4,
   },
-  colorDot: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  modeBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   warningBanner: {
     flexDirection: 'row',
