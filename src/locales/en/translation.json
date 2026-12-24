@@ -376,7 +376,6 @@
         "Installment": "Store Financing",
         "Overdraft": "Overdraft",
         "Personal": "Personal / Family",
-        "Taxes": "Taxes & Fines",
         "Other": "Other"
       },
       "credit_card": "Credit Card",

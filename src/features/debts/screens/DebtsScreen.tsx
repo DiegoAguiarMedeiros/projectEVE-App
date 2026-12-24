@@ -19,12 +19,14 @@ import {
   useListDebts,
 } from 'src/features/debts/api/useDebtsApi';
 import { useListEnvelopesWithAmount } from 'src/features/envelopes/api/useEnvelopesApi';
+import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
 import { DebtFormModal } from 'src/features/debts/components/organisms/DebtFormModal';
 import { EvolutionLineChart, FloatingAddButton, ItemRow } from 'src/shared/ui';
 import { Debts } from 'src/types';
 import {
   fCurrency,
   getEffectivePaidInstallments,
+  getFirstInstallmentMonthInfo,
   getInstallmentDate,
   hexWithAlpha,
 } from 'src/utils/format';
@@ -39,6 +41,8 @@ export const DebtsScreen: React.FC = () => {
 
   const { data: debtsData } = useListDebts();
   const { data: envelopes = [] } = useListEnvelopesWithAmount(year, month);
+  const { data: creditCardsData } = useListCreditCards();
+  const creditCards = creditCardsData?.data ?? [];
   const deleteMutation = useDeleteDebts();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -47,6 +51,11 @@ export const DebtsScreen: React.FC = () => {
   const [evolutionDebt, setEvolutionDebt] = useState<Debts | null>(null);
 
   const allItems = debtsData?.data ?? [];
+
+  const getCardForDebt = (d: Debts) =>
+    d.debtType === 'CreditCard' && d.creditCardId
+      ? creditCards.find((c) => c.id === d.creditCardId)
+      : undefined;
 
   const totalDebt = allItems.reduce(
     (sum, d) => sum + Number(d.amount) * Number(d.installmentsTotal),
@@ -57,7 +66,10 @@ export const DebtsScreen: React.FC = () => {
       Number(d.installmentsPaid),
       Number(d.installmentsTotal),
       month,
-      year
+      year,
+      d.startDate,
+      Number(d.paymentDay),
+      getCardForDebt(d)
     );
     return sum + Number(d.amount) * effPaid;
   }, 0);
@@ -69,7 +81,10 @@ export const DebtsScreen: React.FC = () => {
         Number(d.installmentsPaid),
         Number(d.installmentsTotal),
         month,
-        year
+        year,
+        d.startDate,
+        Number(d.paymentDay),
+        getCardForDebt(d)
       ) < Number(d.installmentsTotal)
   );
 
@@ -78,26 +93,34 @@ export const DebtsScreen: React.FC = () => {
     const amount = Number(installmentsDebt.amount);
     const totalInst = Number(installmentsDebt.installmentsTotal);
     const realPaid = Number(installmentsDebt.installmentsPaid);
+    const paymentDay = Number(installmentsDebt.paymentDay);
+    const card = getCardForDebt(installmentsDebt);
     const effPaid = getEffectivePaidInstallments(
       realPaid,
       totalInst,
       month,
-      year
+      year,
+      installmentsDebt.startDate,
+      paymentDay,
+      card
     );
     const totalVal = amount * totalInst;
     const paidVal = amount * effPaid;
     const remVal = totalVal - paidVal;
 
-    const now = new Date();
-    const offsetFromNow =
-      (year - now.getFullYear()) * 12 + (month - 1 - now.getMonth());
-    const selectedIndex = realPaid + offsetFromNow;
+    const firstInfo = getFirstInstallmentMonthInfo(
+      realPaid,
+      paymentDay,
+      installmentsDebt.startDate,
+      card
+    );
+    const monthsSinceFirst =
+      (year - firstInfo.year) * 12 + (month - 1 - firstInfo.month);
 
     const getStatus = (index: number) => {
       if (effPaid >= totalInst) return 'paid';
-      if (selectedIndex < 0) return 'future';
       if (index < effPaid) return 'paid';
-      if (index === effPaid) return 'current';
+      if (index === monthsSinceFirst) return 'current';
       return 'future';
     };
 
@@ -253,7 +276,11 @@ export const DebtsScreen: React.FC = () => {
                       {getInstallmentDate(
                         idx,
                         realPaid,
-                        Number(installmentsDebt.paymentDay)
+                        Number(installmentsDebt.paymentDay),
+                        installmentsDebt.startDate,
+                        installmentsDebt.debtType === 'CreditCard' && installmentsDebt.creditCardId
+                          ? creditCards.find((c) => c.id === installmentsDebt.creditCardId)
+                          : undefined
                       )}
                     </Text>
                     <Text
@@ -293,20 +320,25 @@ export const DebtsScreen: React.FC = () => {
     const amount = Number(evolutionDebt.amount);
     const totalInst = Number(evolutionDebt.installmentsTotal);
     const realPaid = Number(evolutionDebt.installmentsPaid);
+    const evolutionCard = getCardForDebt(evolutionDebt);
     const effPaid = getEffectivePaidInstallments(
       realPaid,
       totalInst,
       month,
-      year
+      year,
+      evolutionDebt.startDate,
+      Number(evolutionDebt.paymentDay),
+      evolutionCard
     );
     const totalVal = amount * totalInst;
 
-    const now = new Date();
-    const firstDate = new Date(
-      now.getFullYear(),
-      now.getMonth() - realPaid,
-      1
+    const firstInfo = getFirstInstallmentMonthInfo(
+      realPaid,
+      Number(evolutionDebt.paymentDay),
+      evolutionDebt.startDate,
+      evolutionCard
     );
+    const firstDate = new Date(firstInfo.year, firstInfo.month, 1);
 
     const WINDOW = 12;
     const rawStart = Math.max(0, effPaid - 2);
@@ -482,7 +514,10 @@ export const DebtsScreen: React.FC = () => {
                 realPaid,
                 total,
                 month,
-                year
+                year,
+                debt.startDate,
+                Number(debt.paymentDay),
+                getCardForDebt(debt)
               );
 
               return (

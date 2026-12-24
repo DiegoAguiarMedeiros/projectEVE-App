@@ -5,7 +5,6 @@ import * as apiService from 'src/api/services';
 import { Goals, GoalsPost } from 'src/types';
 import {
   useListEnvelopes,
-  useListEnvelopesWithAmount,
 } from 'src/features/envelopes/api/useEnvelopesApi';
 import { useTotalProcessedIncomes } from 'src/features/incomes/api/useIncomesApi';
 
@@ -39,16 +38,26 @@ export function useEffectiveGoalsCumulative(year: number, month: number): number
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 
-  const { data: envelopes } = useListEnvelopesWithAmount(currentYear, currentMonth);
-  const { data: processedIncome } = useTotalProcessedIncomes(currentYear, currentMonth);
+  const { data: currentCumulativeTotal = 0 } = useGoalsCumulativeAmount(currentYear, currentMonth);
+  const { data: envelopes } = useListEnvelopes();
+  const { data: currentProcessedIncome } = useTotalProcessedIncomes(currentYear, currentMonth);
+  const { data: selectedProcessedIncome } = useTotalProcessedIncomes(year, month);
 
-  const goalsPercentage = envelopes?.find((e) => e.name === 'goals')?.percentage ?? 0;
-  const monthlyIncome = processedIncome?.total ?? 0;
-  const monthlyContribution = monthlyIncome * (goalsPercentage / 100);
+  const goalsEnvelope = envelopes?.find((e) => e.name === 'goals');
+  const monthlyContribution =
+    goalsEnvelope?.allocationType === 'fixed' && (goalsEnvelope.fixedAmount ?? 0) > 0
+      ? Number(goalsEnvelope.fixedAmount)
+      : ((currentProcessedIncome?.total ?? 0) > 0
+          ? (currentProcessedIncome?.total ?? 0)
+          : (selectedProcessedIncome?.total ?? 0)) *
+        ((goalsEnvelope?.percentage ?? 0) / 100);
 
   const offsetFromNow = (year - currentYear) * 12 + (month - currentMonth);
   if (offsetFromNow > 0) {
-    return Number(cumulativeTotal) + offsetFromNow * monthlyContribution;
+    return Math.max(
+      Number(cumulativeTotal),
+      Number(currentCumulativeTotal) + offsetFromNow * monthlyContribution
+    );
   }
   return Number(cumulativeTotal);
 }

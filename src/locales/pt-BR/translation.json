@@ -382,7 +382,6 @@
         "Installment": "Carnê / Crediário",
         "Overdraft": "Cheque Especial",
         "Personal": "Pessoal / Familiar",
-        "Taxes": "Impostos / Multas",
         "Other": "Outros"
       },
       "credit_card": "Cartão de Crédito",

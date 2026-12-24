@@ -158,21 +158,59 @@ export const SignInScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errEmail, setErrEmail] = useState<string | null>(null);
+  const [errPassword, setErrPassword] = useState<string | null>(null);
 
-  const { mutate: login, isPending, error } = useLogin();
-
-  const axiosError = error as any;
-  const errorKey = axiosError?.response?.data?.message || (error ? 'auth.login_error' : null);
+  const { mutate: login, isPending } = useLogin();
 
   const handleSignIn = () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    let valid = true;
+
+    if (!email.trim()) {
+      setErrEmail(t('auth.validation.email_required'));
+      valid = false;
+    } else if (!emailRegex.test(email.trim())) {
+      setErrEmail(t('auth.validation.email_invalid'));
+      valid = false;
+    } else {
+      setErrEmail(null);
+    }
+
+    if (!password.trim()) {
+      setErrPassword(t('auth.validation.password_required'));
+      valid = false;
+    } else if (password.length < 8) {
+      setErrPassword(t('auth.validation.password_min_length'));
+      valid = false;
+    } else {
+      setErrPassword(null);
+    }
+
+    if (!valid) return;
+
     login(
       { email: email.trim(), password, locale: i18n.language },
       {
         onError: (err: any) => {
-          const msg = err?.response?.data?.message;
+          const msg = err?.response?.data?.message ?? 'auth.login_error';
           if (msg === 'auth.errors.email_not_verified') {
             navigation.navigate('VerifyEmail', { pending: true });
+            return;
           }
+          if (msg.toLowerCase().includes('password')) {
+            setErrPassword(
+              msg === 'Password doesnt meet criteria [8 chars min].'
+                ? t('auth.validation.password_min_length')
+                : t(msg)
+            );
+            return;
+          }
+          if (msg === 'Email address not valid') {
+            setErrEmail(t('auth.validation.email_invalid'));
+            return;
+          }
+          setErrEmail(t(msg));
         },
       }
     );
@@ -200,21 +238,24 @@ export const SignInScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           <FormInput
             label={t('auth.email')}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(text) => {
+              setEmail(text);
+              if (errEmail) setErrEmail(null);
+            }}
             keyboardType="email-address"
             autoCapitalize="none"
-            error={
-              errorKey && errorKey !== 'auth.errors.email_not_verified'
-                ? t(errorKey)
-                : null
-            }
+            error={errEmail}
           />
 
           <FormInput
             label={t('auth.password')}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(text) => {
+              setPassword(text);
+              if (errPassword) setErrPassword(null);
+            }}
             secureTextEntry={!showPassword}
+            error={errPassword}
             rightElement={
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                 <MaterialIcons
