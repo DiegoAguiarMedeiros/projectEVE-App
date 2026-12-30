@@ -162,7 +162,7 @@ export const CardsScreen: React.FC = () => {
   );
 
   const isLoadingList =
-    txLoading || (txFetching && groupedTransactions.length === 0);
+    (txLoading && !txRes) || (txFetching && !txRes);
 
   if (isLoading) {
     return (

@@ -13,6 +13,7 @@ import { useIncomeStore } from 'src/store/useIncomeStore';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
 import { getBootstrapStorage } from 'src/offline/storage/mmkvStorage';
 import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
+import { isNetworkError } from 'src/offline/mutations/offlineMutations';
 import {
   hydrateQueryClientFromMMKV,
   resetWindowCacheSession,
@@ -23,9 +24,14 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       networkMode: 'offlineFirst',
-      staleTime: 10000,
+      staleTime: 5 * 60 * 1000,
       gcTime: Infinity,
-      retry: 1,
+      refetchOnMount: () => useOfflineSyncStore.getState().isOnline,
+      refetchOnWindowFocus: () => useOfflineSyncStore.getState().isOnline,
+      retry: (failureCount, err) =>
+        !useOfflineSyncStore.getState().isOnline || isNetworkError(err)
+          ? false
+          : failureCount < 1,
     },
     mutations: {
       networkMode: 'offlineFirst',

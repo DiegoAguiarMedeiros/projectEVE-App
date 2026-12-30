@@ -143,9 +143,9 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
   );
 
   const isLoadingList =
-    isLoadingEnvelopes ||
-    isLoadingTransactions ||
-    (isFetchingTransactions && groupedTransactions.length === 0);
+    (isLoadingEnvelopes && envelopes.length === 0) ||
+    (isLoadingTransactions && !transactionsData) ||
+    (isFetchingTransactions && !transactionsData);
 
   return (
     <View

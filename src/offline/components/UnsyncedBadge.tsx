@@ -18,7 +18,7 @@ export const UnsyncedBadge: React.FC<UnsyncedBadgeProps> = ({
   testID,
 }) => {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const status = useOfflineSyncStore((s) =>
     entityId ? s.entityStatusMap[entityId] : undefined
   );
@@ -29,15 +29,27 @@ export const UnsyncedBadge: React.FC<UnsyncedBadgeProps> = ({
   const isSyncing = status === 'syncing';
 
   const bg = isConflict
-    ? colors.error.lighter
+    ? isDark
+      ? 'rgba(255, 86, 48, 0.2)'
+      : colors.error.lighter
     : isSyncing
-      ? colors.info.lighter
-      : colors.warning.lighter;
+      ? isDark
+        ? 'rgba(0, 184, 217, 0.2)'
+        : colors.info.lighter
+      : isDark
+        ? 'rgba(255, 171, 0, 0.2)'
+        : colors.warning.lighter;
   const fg = isConflict
-    ? colors.error.dark
+    ? isDark
+      ? colors.error.light
+      : colors.error.darker
     : isSyncing
-      ? colors.info.dark
-      : colors.warning.dark;
+      ? isDark
+        ? colors.info.light
+        : colors.info.darker
+      : isDark
+        ? colors.warning.light
+        : colors.warning.darker;
   const iconName: keyof typeof MaterialIcons.glyphMap = isConflict
     ? 'call-split'
     : isSyncing

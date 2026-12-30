@@ -4,10 +4,12 @@ import { useToast } from 'src/components/Toast';
 import * as apiService from 'src/api/services';
 import {
   GetAllParams,
+  Pagination,
   Transactions,
   TransactionsPost,
   TransactionsUpdateStatus,
 } from 'src/types';
+import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
 import {
   adjustEnvelopeAmountOptimistic,
   findTransactionInCache,
@@ -18,24 +20,63 @@ import {
 } from 'src/offline/mutations/offlineMutations';
 import { generateUuid } from 'src/offline/utils/uuid';
 
+function normalizeGetAllParams(params?: GetAllParams): GetAllParams | undefined {
+  if (!params) return undefined;
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined);
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries) as GetAllParams;
+}
+
+function filterCachedTransactionsByType(
+  cached: Pagination<Transactions> | undefined,
+  type?: string
+): Pagination<Transactions> | null {
+  if (!cached || !Array.isArray(cached.data)) return null;
+  if (!type) return cached;
+  const filtered = cached.data.filter((tx) => tx.type === type);
+  return {
+    ...cached,
+    data: filtered,
+    totalItems: filtered.length,
+    totalPages: filtered.length > 0 ? 1 : 0,
+  };
+}
+
 export function useListTransactionsByEnvelope(
   envelopeId: string,
   year: number,
   month: number,
   params?: GetAllParams
 ) {
+  const queryClient = useQueryClient();
+  const cleanParams = normalizeGetAllParams(params);
+  const queryKey = cleanParams
+    ? ['transactions', envelopeId, year, month, cleanParams]
+    : ['transactions', envelopeId, year, month];
+
   return useQuery({
-    queryKey: ['transactions', envelopeId, year, month, params],
-    queryFn: () =>
-      apiService
+    queryKey,
+    queryFn: () => {
+      if (cleanParams?.type && !useOfflineSyncStore.getState().isOnline) {
+        const base = queryClient.getQueryData<Pagination<Transactions>>([
+          'transactions',
+          envelopeId,
+          year,
+          month,
+        ]);
+        const filtered = filterCachedTransactionsByType(base, cleanParams.type);
+        if (filtered) return filtered;
+      }
+      return apiService
         .listTransactionsByEnvelope(envelopeId, year, month, {
           page: 0,
           pageSize: 100,
           orderBy: 'date',
           order: 'desc',
-          ...params,
+          ...cleanParams,
         })
-        .then((res) => res.data),
+        .then((res) => res.data);
+    },
     enabled: !!envelopeId,
   });
 }
@@ -46,18 +87,36 @@ export function useListTransactionsByCard(
   month: number,
   params?: GetAllParams
 ) {
+  const queryClient = useQueryClient();
+  const cleanParams = normalizeGetAllParams(params);
+  const queryKey = cleanParams
+    ? ['transactions', 'by-card', cardId, year, month, cleanParams]
+    : ['transactions', 'by-card', cardId, year, month];
+
   return useQuery({
-    queryKey: ['transactions', 'by-card', cardId, year, month, params],
-    queryFn: () =>
-      apiService
+    queryKey,
+    queryFn: () => {
+      if (cleanParams?.type && !useOfflineSyncStore.getState().isOnline) {
+        const base = queryClient.getQueryData<Pagination<Transactions>>([
+          'transactions',
+          'by-card',
+          cardId,
+          year,
+          month,
+        ]);
+        const filtered = filterCachedTransactionsByType(base, cleanParams.type);
+        if (filtered) return filtered;
+      }
+      return apiService
         .listTransactionsByCard(cardId, year, month, {
           page: 0,
           pageSize: 100,
           orderBy: 'date',
           order: 'desc',
-          ...params,
+          ...cleanParams,
         })
-        .then((res) => res.data),
+        .then((res) => res.data);
+    },
     enabled: !!cardId,
   });
 }

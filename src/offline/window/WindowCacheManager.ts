@@ -1,5 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import * as apiService from 'src/api/services';
+import {
+  listGroupInvitations,
+  listGroups,
+  listGroupSplits,
+  listGroupTransfers,
+} from 'src/features/groups/api/groupsService';
+import { listNotifications } from 'src/features/notifications/api/notificationsService';
 import { getUserOfflineStorage } from '../storage/mmkvStorage';
 import { useOfflineSyncStore } from '../store/useOfflineSyncStore';
 import { BaseEntitySnapshot, SyncEntityType } from '../types';
@@ -58,6 +65,12 @@ const GLOBAL_ROOT_KEYS = new Set([
   'fixed-expenses',
   'goals',
   'debts',
+  'groups',
+  'group-invitations',
+  'group-splits',
+  'group-transfers',
+  'notifications',
+  'notifications-unread-count',
 ]);
 
 export function extractMonthFromQueryKey(
@@ -130,12 +143,18 @@ export function isQueryEligibleForMMKV(
   if (root === 'envelopes' && queryKey.length === 1) return true;
   if (root === 'processed-incomes' && queryKey[1] === 'months') return true;
 
+  const win = getThreeMonthWindow(refDate);
+
+  if (root === 'graph-analytics-envelopes-by-year') {
+    const y = Number(queryKey[1]);
+    return y === win.prev.year || y === win.current.year || y === win.next.year;
+  }
+
   const extracted = extractMonthFromQueryKey(queryKey);
   if (!extracted) return false;
 
   if (outboxMonths.has(extracted.key)) return true;
 
-  const win = getThreeMonthWindow(refDate);
   if (extracted.key === win.current.key) return true;
 
   if (extracted.key === win.prev.key || extracted.key === win.next.key) {
@@ -309,6 +328,24 @@ function detectDataInQuery(
 
   if (root === 'transactions' && Array.isArray(data?.data) && data.data.length > 0) {
     markMonthHasData(userId, extracted.year, extracted.month);
+  } else if (
+    root === 'transactions' &&
+    queryKey[1] === 'cards-summary' &&
+    typeof data === 'object' &&
+    Object.values(data).some((v: any) => Number(v?.count ?? 0) > 0 || Number(v?.total ?? 0) > 0)
+  ) {
+    markMonthHasData(userId, extracted.year, extracted.month);
+  } else if (
+    root === 'upcoming-pending' &&
+    Array.isArray(data?.data) &&
+    data.data.length > 0
+  ) {
+    markMonthHasData(userId, extracted.year, extracted.month);
+  } else if (
+    root === 'debts-summary' &&
+    Number(data?.totalDebt ?? 0) > 0
+  ) {
+    markMonthHasData(userId, extracted.year, extracted.month);
   } else if (root === 'processed-incomes' && Array.isArray(data?.data) && data.data.length > 0) {
     markMonthHasData(userId, extracted.year, extracted.month);
   } else if (
@@ -415,6 +452,33 @@ export function hydrateQueryClientFromMMKV(
   return count;
 }
 
+export function flushEligibleCacheToMMKV(
+  userId: string,
+  queryClient: QueryClient,
+  refDate: Date = new Date()
+): void {
+  if (!userId) return;
+  const queries = queryClient.getQueryCache().getAll();
+  const isOnline = useOfflineSyncStore.getState().isOnline;
+
+  // Pass 1: detect which months have data & extract base snapshots
+  for (const query of queries) {
+    const data = query.state.data;
+    if (data === undefined) continue;
+    detectDataInQuery(userId, query.queryKey, data);
+    if (isOnline) {
+      extractEntitiesForBaseStore(userId, query.queryKey, data);
+    }
+  }
+
+  // Pass 2: persist all eligible queries now that monthsWithData is up to date
+  for (const query of queries) {
+    const data = query.state.data;
+    if (data === undefined) continue;
+    persistSingleQueryToMMKV(userId, query.queryKey, data, refDate);
+  }
+}
+
 export function subscribeQueryClientToMMKV(
   userId: string,
   queryClient: QueryClient
@@ -426,6 +490,9 @@ export function subscribeQueryClientToMMKV(
   }
   subscribedUsers.clear();
   subscribedUsers.add(userId);
+
+  // Immediately flush any queries that finished fetching before subscription attached
+  flushEligibleCacheToMMKV(userId, queryClient);
 
   activeUnsubscribe = queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== 'updated') return;
@@ -452,41 +519,65 @@ export function resetWindowCacheSession(): void {
   subscribedUsers.clear();
 }
 
+const PREFETCH_STALE_TIME = 30000;
+
 async function prefetchMonthData(
   queryClient: QueryClient,
   year: number,
   month: number,
-  envelopeIds: string[]
+  envelopeIds: string[],
+  cardIds: string[]
 ): Promise<void> {
   await Promise.allSettled([
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['envelopes', 'with-amount', year, month],
       queryFn: () =>
         apiService.listWithAmount(year, month).then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
+      queryKey: ['graph-analytics-current-envelopes', year, month],
+      queryFn: () =>
+        apiService
+          .listAnalyticsCurrentEnvelopes(year, month)
+          .then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
+    }),
+    queryClient.fetchQuery({
+      queryKey: ['graph-analytics-envelopes-month-overview', year, month],
+      queryFn: () =>
+        apiService
+          .listAnalyticsEnvelopesMonthOverview(year, month)
+          .then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
+    }),
+    queryClient.fetchQuery({
       queryKey: ['transactions', 'cards-summary', year, month],
       queryFn: () =>
         apiService.getCardsMonthlySummary(year, month).then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['processed-incomes', year, month],
       queryFn: () =>
         apiService
           .processedIncomes(year, month, { page: 0, pageSize: 100 })
           .then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['processed-incomes-total', year, month],
       queryFn: () =>
         apiService.getTotalProcessedIncomes(year, month).then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['debts-summary', month, year],
       queryFn: () =>
         apiService.getDebtSummary(month, year).then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['upcoming-pending', year, month],
       queryFn: () =>
         apiService
@@ -499,21 +590,17 @@ async function prefetchMonthData(
             month,
           })
           .then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
-    queryClient.prefetchQuery({
+    queryClient.fetchQuery({
       queryKey: ['goals-cumulative', year, month],
       queryFn: () =>
         apiService.getGoalsCumulativeAmount(year, month).then((res) => res.data),
+      staleTime: PREFETCH_STALE_TIME,
     }),
     ...envelopeIds.map((envId) =>
-      queryClient.prefetchQuery({
-        queryKey: [
-          'transactions',
-          envId,
-          year,
-          month,
-          undefined,
-        ],
+      queryClient.fetchQuery({
+        queryKey: ['transactions', envId, year, month],
         queryFn: () =>
           apiService
             .listTransactionsByEnvelope(envId, year, month, {
@@ -523,77 +610,243 @@ async function prefetchMonthData(
               order: 'desc',
             })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
+      })
+    ),
+    ...cardIds.map((cardId) =>
+      queryClient.fetchQuery({
+        queryKey: ['transactions', 'by-card', cardId, year, month],
+        queryFn: () =>
+          apiService
+            .listTransactionsByCard(cardId, year, month, {
+              page: 0,
+              pageSize: 100,
+              orderBy: 'date',
+              order: 'desc',
+            })
+            .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       })
     ),
   ]);
 }
 
-let isPrefetching = false;
+function checkMonthHasAnyData(
+  queryClient: QueryClient,
+  slot: MonthSlot,
+  envelopeIds: string[],
+  cardIds: string[],
+  processedMonths: Record<string, number[]>
+): boolean {
+  const yearMonths = processedMonths?.[String(slot.year)];
+  if (Array.isArray(yearMonths) && yearMonths.includes(slot.month)) {
+    return true;
+  }
+
+  const envList = queryClient.getQueryData<any[]>([
+    'envelopes',
+    'with-amount',
+    slot.year,
+    slot.month,
+  ]);
+  if (
+    Array.isArray(envList) &&
+    envList.some(
+      (e: any) =>
+        Math.abs(Number(e?.amount ?? 0)) > 0 || Number(e?.used ?? 0) > 0
+    )
+  ) {
+    return true;
+  }
+
+  const cardsSummary = queryClient.getQueryData<Record<string, { total: number; count: number }>>([
+    'transactions',
+    'cards-summary',
+    slot.year,
+    slot.month,
+  ]);
+  if (
+    cardsSummary &&
+    Object.values(cardsSummary).some(
+      (v) => Number(v?.count ?? 0) > 0 || Number(v?.total ?? 0) > 0
+    )
+  ) {
+    return true;
+  }
+
+  const pending = queryClient.getQueryData<{ data?: any[] }>([
+    'upcoming-pending',
+    slot.year,
+    slot.month,
+  ]);
+  if (Array.isArray(pending?.data) && pending.data.length > 0) {
+    return true;
+  }
+
+  const processed = queryClient.getQueryData<{ data?: any[] }>([
+    'processed-incomes',
+    slot.year,
+    slot.month,
+  ]);
+  if (Array.isArray(processed?.data) && processed.data.length > 0) {
+    return true;
+  }
+
+  const debtSummary = queryClient.getQueryData<{ totalDebt?: number }>([
+    'debts-summary',
+    slot.month,
+    slot.year,
+  ]);
+  if (Number(debtSummary?.totalDebt ?? 0) > 0) {
+    return true;
+  }
+
+  for (const envId of envelopeIds) {
+    const txs = queryClient.getQueryData<{ data?: any[] }>([
+      'transactions',
+      envId,
+      slot.year,
+      slot.month,
+    ]);
+    if (Array.isArray(txs?.data) && txs.data.length > 0) {
+      return true;
+    }
+  }
+
+  for (const cardId of cardIds) {
+    const txs = queryClient.getQueryData<{ data?: any[] }>([
+      'transactions',
+      'by-card',
+      cardId,
+      slot.year,
+      slot.month,
+    ]);
+    if (Array.isArray(txs?.data) && txs.data.length > 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+let activePrefetchPromise: Promise<void> | null = null;
+let queuedFollowUpPrefetch = false;
 
 export async function prefetchThreeMonthWindow(
   userId: string,
   queryClient: QueryClient,
   refDate: Date = new Date()
 ): Promise<void> {
-  if (!userId || !useOfflineSyncStore.getState().isOnline || isPrefetching) {
+  if (!userId || !useOfflineSyncStore.getState().isOnline) {
     return;
   }
-  isPrefetching = true;
-  try {
-    const win = getThreeMonthWindow(refDate);
+  if (activePrefetchPromise) {
+    queuedFollowUpPrefetch = true;
+    return activePrefetchPromise;
+  }
 
-    // 1. Prefetch global datasets
-    const [envelopesRes, processedMonthsRes] = await Promise.allSettled([
+  const run = async () => {
+    const win = getThreeMonthWindow(refDate);
+    const uniqueYears = Array.from(
+      new Set([win.prev.year, win.current.year, win.next.year])
+    );
+
+    // 1. Fetch all global datasets + yearly analytics
+    const [
+      envelopesRes,
+      processedMonthsRes,
+      creditCardsRes,
+      groupsRes,
+    ] = await Promise.allSettled([
       queryClient.fetchQuery({
         queryKey: ['envelopes'],
         queryFn: () => apiService.listEnvelopes().then((res) => res.data),
-        staleTime: 10000,
+        staleTime: PREFETCH_STALE_TIME,
       }),
       queryClient.fetchQuery({
         queryKey: ['processed-incomes', 'months'],
         queryFn: () =>
           apiService.processedIncomesMonth().then((res) => res.data),
-        staleTime: 10000,
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
         queryKey: ['credit-cards'],
         queryFn: () =>
           apiService
             .listCreditCards({ page: 0, pageSize: 100 })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
+        queryKey: ['groups'],
+        queryFn: () => listGroups(),
+        staleTime: PREFETCH_STALE_TIME,
+      }),
+      queryClient.fetchQuery({
         queryKey: ['incomes'],
         queryFn: () =>
           apiService
             .listIncomes({ page: 0, pageSize: 100 })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
         queryKey: ['incomes-total'],
         queryFn: () => apiService.listTotalIncomes().then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
         queryKey: ['fixed-expenses'],
         queryFn: () =>
           apiService
             .listFixedExpenses({ page: 0, pageSize: 100 })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
         queryKey: ['goals'],
         queryFn: () =>
           apiService
             .listGoals({ page: 0, pageSize: 100 })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
-      queryClient.prefetchQuery({
+      queryClient.fetchQuery({
         queryKey: ['debts'],
         queryFn: () =>
           apiService
             .listDebts({ page: 0, pageSize: 100 })
             .then((res) => res.data),
+        staleTime: PREFETCH_STALE_TIME,
       }),
+      queryClient.fetchQuery({
+        queryKey: ['group-invitations'],
+        queryFn: () => listGroupInvitations(),
+        staleTime: PREFETCH_STALE_TIME,
+      }),
+      queryClient.fetchQuery({
+        queryKey: ['notifications', 0, 30],
+        queryFn: () => listNotifications({ page: 0, pageSize: 30 }),
+        staleTime: PREFETCH_STALE_TIME,
+      }),
+      queryClient.fetchQuery({
+        queryKey: ['notifications-unread-count'],
+        queryFn: async () => {
+          const res = await listNotifications({ page: 0, pageSize: 1 });
+          return res.unreadCount ?? 0;
+        },
+        staleTime: PREFETCH_STALE_TIME,
+      }),
+      ...uniqueYears.map((y) =>
+        queryClient.fetchQuery({
+          queryKey: ['graph-analytics-envelopes-by-year', y],
+          queryFn: () =>
+            apiService
+              .listAnalyticsEnvelopesByYear(y)
+              .then((res) => res.data),
+          staleTime: PREFETCH_STALE_TIME,
+        })
+      ),
     ]);
 
     const envelopeIds: string[] =
@@ -601,66 +854,94 @@ export async function prefetchThreeMonthWindow(
         ? envelopesRes.value.map((e: any) => e.id).filter(Boolean)
         : [];
 
-    // 2. Always prefetch current calendar month (M)
-    await prefetchMonthData(
-      queryClient,
-      win.current.year,
-      win.current.month,
-      envelopeIds
-    );
+    const cardIds: string[] =
+      creditCardsRes.status === 'fulfilled' &&
+      Array.isArray(creditCardsRes.value?.data)
+        ? creditCardsRes.value.data.map((c: any) => c.id).filter(Boolean)
+        : [];
 
-    // 3. Determine which adjacent months (M-1 and M+1) actually have data
+    const groups: any[] =
+      groupsRes.status === 'fulfilled' && Array.isArray(groupsRes.value)
+        ? groupsRes.value
+        : [];
+
+    // Fetch group splits & transfers for each group
+    if (groups.length > 0) {
+      await Promise.allSettled(
+        groups.flatMap((g) => [
+          queryClient.fetchQuery({
+            queryKey: ['group-splits', g.id],
+            queryFn: () => listGroupSplits(g.id),
+            staleTime: PREFETCH_STALE_TIME,
+          }),
+          queryClient.fetchQuery({
+            queryKey: ['group-transfers', g.id],
+            queryFn: () => listGroupTransfers(g.id),
+            staleTime: PREFETCH_STALE_TIME,
+          }),
+        ])
+      );
+    }
+
+    // 2. Eagerly fetch ALL 3 months (current, prev, next) on app open
+    await Promise.allSettled([
+      prefetchMonthData(
+        queryClient,
+        win.current.year,
+        win.current.month,
+        envelopeIds,
+        cardIds
+      ),
+      prefetchMonthData(
+        queryClient,
+        win.prev.year,
+        win.prev.month,
+        envelopeIds,
+        cardIds
+      ),
+      prefetchMonthData(
+        queryClient,
+        win.next.year,
+        win.next.month,
+        envelopeIds,
+        cardIds
+      ),
+    ]);
+
+    // 3. Mark adjacent months (M-1 and M+1) if ANY dataset has data
     const processedMonths =
-      processedMonthsRes.status === 'fulfilled'
-        ? processedMonthsRes.value
+      processedMonthsRes.status === 'fulfilled' &&
+      processedMonthsRes.value &&
+      typeof processedMonthsRes.value === 'object'
+        ? (processedMonthsRes.value as Record<string, number[]>)
         : {};
-    const monthsWithData = getMonthsWithData(userId);
 
     for (const slot of [win.prev, win.next]) {
-      const yearMonths = (processedMonths as Record<string, number[]>)?.[
-        String(slot.year)
-      ];
-      let hasData =
-        (Array.isArray(yearMonths) && yearMonths.includes(slot.month)) ||
-        monthsWithData.has(slot.key);
-
-      if (!hasData) {
-        // Lightweight probe: check if envelopes have non-zero balance/used or upcoming transactions exist
-        try {
-          const [envList, pendingList] = await Promise.all([
-            apiService.listWithAmount(slot.year, slot.month).then((r) => r.data),
-            apiService
-              .getUpcomingPendingPayments({
-                page: 0,
-                pageSize: 10,
-                year: slot.year,
-                month: slot.month,
-              })
-              .then((r) => r.data),
-          ]);
-          const envHasData =
-            Array.isArray(envList) &&
-            envList.some(
-              (e: any) =>
-                Math.abs(Number(e?.amount ?? 0)) > 0 ||
-                Number(e?.used ?? 0) > 0
-            );
-          const pendingHasData = (pendingList?.data?.length ?? 0) > 0;
-          hasData = envHasData || pendingHasData;
-        } catch {
-          hasData = false;
-        }
-      }
-
-      if (hasData) {
+      if (
+        checkMonthHasAnyData(
+          queryClient,
+          slot,
+          envelopeIds,
+          cardIds,
+          processedMonths
+        )
+      ) {
         markMonthHasData(userId, slot.year, slot.month);
-        await prefetchMonthData(queryClient, slot.year, slot.month, envelopeIds);
       }
     }
 
-    // 4. Prune out-of-window months (keeping any month with pending outbox operations)
+    // 4. Flush ALL eligible cached queries to MMKV and prune out-of-window months
+    flushEligibleCacheToMMKV(userId, queryClient, refDate);
     pruneOutOfWindowCache(userId, refDate);
-  } finally {
-    isPrefetching = false;
-  }
+  };
+
+  activePrefetchPromise = run().finally(() => {
+    activePrefetchPromise = null;
+    if (queuedFollowUpPrefetch && useOfflineSyncStore.getState().isOnline) {
+      queuedFollowUpPrefetch = false;
+      void prefetchThreeMonthWindow(userId, queryClient, refDate);
+    }
+  });
+
+  return activePrefetchPromise;
 }

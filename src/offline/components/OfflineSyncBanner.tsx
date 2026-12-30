@@ -14,7 +14,7 @@ import { useOfflineSyncStore } from '../store/useOfflineSyncStore';
 
 export const OfflineSyncBanner: React.FC = () => {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const isOnline = useOfflineSyncStore((s) => s.isOnline);
   const isSyncing = useOfflineSyncStore((s) => s.isSyncing);
   const pendingCount = useOfflineSyncStore((s) => s.outbox.length);
@@ -25,51 +25,68 @@ export const OfflineSyncBanner: React.FC = () => {
   }
 
   if (conflictCount > 0) {
+    const bg = isDark ? 'rgba(255, 86, 48, 0.22)' : colors.error.lighter;
+    const borderColor = colors.error.main;
+    const fg = isDark ? colors.error.light : colors.error.darker;
+
     return (
       <TouchableOpacity
+        testID="offline-sync-banner"
         accessibilityRole="button"
         onPress={navigateToConflicts}
         style={[
           styles.banner,
-          { backgroundColor: colors.error.main },
+          { backgroundColor: bg, borderBottomColor: borderColor },
         ]}
       >
-        <MaterialIcons name="call-split" size={16} color="#FFFFFF" />
-        <Text style={styles.bannerText} numberOfLines={1}>
+        <MaterialIcons name="call-split" size={16} color={fg} />
+        <Text style={[styles.bannerText, { color: fg }]} numberOfLines={1}>
           {t('sync.banner.conflicts', { count: conflictCount })}
         </Text>
-        <MaterialIcons name="chevron-right" size={18} color="#FFFFFF" />
+        <MaterialIcons name="chevron-right" size={18} color={fg} />
       </TouchableOpacity>
     );
   }
 
   if (isSyncing) {
+    const bg = isDark ? colors.background.neutral : colors.info.lighter;
+    const borderColor = isDark ? colors.info.dark : colors.info.main;
+    const fg = isDark ? colors.info.light : colors.info.darker;
+
     return (
       <View
+        testID="offline-sync-banner"
         style={[
           styles.banner,
-          { backgroundColor: colors.info.main },
+          { backgroundColor: bg, borderBottomColor: borderColor },
         ]}
       >
-        <ActivityIndicator size="small" color="#FFFFFF" />
-        <Text style={styles.bannerText}>{t('sync.banner.syncing')}</Text>
+        <ActivityIndicator size="small" color={fg} />
+        <Text style={[styles.bannerText, { color: fg }]}>
+          {t('sync.banner.syncing')}
+        </Text>
       </View>
     );
   }
 
+  const bg = isDark ? colors.background.neutral : colors.warning.lighter;
+  const borderColor = isDark ? colors.warning.dark : colors.warning.main;
+  const fg = isDark ? colors.warning.light : colors.warning.darker;
+
   return (
     <View
+      testID="offline-sync-banner"
       style={[
         styles.banner,
-        { backgroundColor: isOnline ? colors.warning.dark : colors.text.primary },
+        { backgroundColor: bg, borderBottomColor: borderColor },
       ]}
     >
       <MaterialIcons
         name={isOnline ? 'cloud-upload' : 'cloud-off'}
         size={15}
-        color="#FFFFFF"
+        color={fg}
       />
-      <Text style={styles.bannerText} numberOfLines={1}>
+      <Text style={[styles.bannerText, { color: fg }]} numberOfLines={1}>
         {!isOnline ? t('sync.banner.offline') : ''}
         {!isOnline && pendingCount > 0 ? ' • ' : ''}
         {pendingCount > 0
@@ -86,11 +103,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 14,
+    borderBottomWidth: 1,
   },
   bannerText: {
-    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },

@@ -47,7 +47,7 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
   navigation,
 }) => {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
 
@@ -163,7 +163,9 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
           style={[
             styles.summaryCard,
             {
-              backgroundColor: colors.error.lighter,
+              backgroundColor: isDark
+                ? 'rgba(255, 86, 48, 0.16)'
+                : colors.error.lighter,
               borderColor: colors.error.main,
             },
           ]}
@@ -172,9 +174,14 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
             <MaterialIcons
               name="call-split"
               size={20}
-              color={colors.error.dark}
+              color={isDark ? colors.error.light : colors.error.darker}
             />
-            <Text style={[styles.summaryTitle, { color: colors.error.dark }]}>
+            <Text
+              style={[
+                styles.summaryTitle,
+                { color: isDark ? colors.error.light : colors.error.darker },
+              ]}
+            >
               {t(`sync.entities.${activeConflict.entityType}`, activeConflict.entityType)}{' '}
               • {Math.min(activeIndex, conflicts.length - 1) + 1}/{conflicts.length}
             </Text>
@@ -182,7 +189,12 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
           <Text style={[styles.entityName, { color: colors.text.primary }]}>
             {entityTitle}
           </Text>
-          <Text style={[styles.kindText, { color: colors.error.dark }]}>
+          <Text
+            style={[
+              styles.kindText,
+              { color: isDark ? colors.error.light : colors.error.darker },
+            ]}
+          >
             {t(`sync.kinds.${activeConflict.conflictKind}`, activeConflict.conflictKind)}
             {activeConflict.errorCode ? ` — ${t(activeConflict.errorCode)}` : ''}
           </Text>
@@ -267,12 +279,19 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
                       ? colors.warning.main
                       : colors.border,
                     backgroundColor: isLocalSelected
-                      ? colors.warning.lighter
+                      ? isDark
+                        ? 'rgba(255, 171, 0, 0.16)'
+                        : colors.warning.lighter
                       : colors.background.default,
                   },
                 ]}
               >
-                <Text style={[styles.branchMarker, { color: colors.warning.dark }]}>
+                <Text
+                  style={[
+                    styles.branchMarker,
+                    { color: isDark ? colors.warning.light : colors.warning.darker },
+                  ]}
+                >
                   {'<<<<<<< '}
                   {t('sync.conflicts.ours_label')}
                 </Text>
@@ -294,12 +313,19 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
                       ? colors.info.main
                       : colors.border,
                     backgroundColor: !isLocalSelected
-                      ? colors.info.lighter
+                      ? isDark
+                        ? 'rgba(0, 184, 217, 0.16)'
+                        : colors.info.lighter
                       : colors.background.default,
                   },
                 ]}
               >
-                <Text style={[styles.branchMarker, { color: colors.info.dark }]}>
+                <Text
+                  style={[
+                    styles.branchMarker,
+                    { color: isDark ? colors.info.light : colors.info.darker },
+                  ]}
+                >
                   {'>>>>>>> '}
                   {t('sync.conflicts.theirs_label')}
                 </Text>
@@ -359,7 +385,12 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
                 ]}
                 onPress={() => handleResolve('KEEP_REMOTE')}
               >
-                <Text style={[styles.actionBtnText, { color: colors.info.dark }]}>
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    { color: isDark ? colors.info.light : colors.info.dark },
+                  ]}
+                >
                   {t('sync.conflicts.keep_remote')}
                 </Text>
               </TouchableOpacity>
@@ -373,7 +404,10 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
                 onPress={() => handleResolve('KEEP_LOCAL')}
               >
                 <Text
-                  style={[styles.actionBtnText, { color: colors.warning.dark }]}
+                  style={[
+                    styles.actionBtnText,
+                    { color: isDark ? colors.warning.light : colors.warning.dark },
+                  ]}
                 >
                   {t('sync.conflicts.keep_local')}
                 </Text>
