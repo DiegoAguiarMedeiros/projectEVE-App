@@ -1114,10 +1114,10 @@
       "base_label": "BASE (Original)"
     },
     "kinds": {
-      "FIELD_COLLISION": "Colisão de campos (alterado em dois dispositivos)",
-      "MODIFY_DELETE": "Editado offline, mas excluído no servidor",
-      "DELETE_MODIFY": "Excluído offline, mas alterado no servidor",
-      "DOMAIN_RULE": "Validação de regra de negócio após sincronização"
+      "FIELD_COLLISION": "Alteração simultânea",
+      "MODIFY_DELETE": "Editado offline e excluído no servidor",
+      "DELETE_MODIFY": "Excluído offline e alterado no servidor",
+      "DOMAIN_RULE": "Ajuste necessário"
     },
     "entities": {
       "transactions": "Transação",
@@ -1164,6 +1164,58 @@
       "referenceMonth": "Mês de referência",
       "totalIncomeProcessed": "Total processado",
       "isSplitted": "Dividida"
+    },
+    "actions": {
+      "CREATE": "Criação",
+      "UPDATE": "Edição",
+      "PATCH_STATUS": "Alteração de status",
+      "DELETE": "Exclusão"
+    },
+    "explanations": {
+      "FIELD_COLLISION": "Este item foi alterado offline no App e também no servidor antes da sincronização. Escolha qual valor deve prevalecer em cada campo abaixo.",
+      "MODIFY_DELETE": "Você alterou este item enquanto estava offline, mas ele foi excluído no servidor (Web) antes da sincronização. Você pode manter a exclusão ou restaurar a versão do App.",
+      "DELETE_MODIFY": "Você excluiu este item enquanto estava offline, mas ele foi alterado no servidor (Web) antes da sincronização. Você pode confirmar a exclusão ou manter a versão atual do servidor.",
+      "DOMAIN_RULE": "A alteração feita offline não pôde ser aplicada automaticamente porque violou uma regra de validação (como limite de saldo do envelope). Ajuste o valor ou descarte a alteração."
+    },
+    "badges": {
+      "deleted_on_server": "Excluído no Servidor (Web)",
+      "deleted_on_app": "Excluído no App (Offline)",
+      "modified_on_app": "Alterado no App (Offline)",
+      "modified_on_server": "Alterado no Servidor (Web)",
+      "record_summary": "Resumo do item",
+      "what_changed": "O que mudou"
+    },
+    "values": {
+      "original_value": "Antes: {{value}}",
+      "yes": "Sim",
+      "no": "Não",
+      "none": "Nenhum",
+      "type_debit": "Saída",
+      "type_credit": "Entrada",
+      "type_both": "Ambos",
+      "alloc_percentage": "Porcentagem",
+      "alloc_fixed": "Valor fixo",
+      "debt_status_pending": "Pendente",
+      "debt_status_paid": "Pago",
+      "debt_status_overdue": "Atrasado",
+      "debt_type_Loan": "Empréstimo",
+      "debt_type_Financing": "Financiamento",
+      "debt_type_CreditCard": "Cartão de crédito",
+      "debt_type_Installment": "Parcelamento",
+      "debt_type_Overdraft": "Cheque especial",
+      "debt_type_Personal": "Pessoal",
+      "debt_type_Other": "Outro"
+    },
+    "buttons": {
+      "keep_deletion": "Manter exclusão",
+      "restore_app_version": "Restaurar versão do App",
+      "confirm_deletion": "Confirmar exclusão",
+      "keep_server_version": "Manter versão do Servidor",
+      "use_all_app": "Usar tudo do App",
+      "use_all_server": "Usar tudo do Servidor",
+      "confirm_selected": "Aplicar seleção",
+      "discard_offline": "Descartar alteração",
+      "save_adjusted": "Salvar valor ajustado"
     }
   }
 }

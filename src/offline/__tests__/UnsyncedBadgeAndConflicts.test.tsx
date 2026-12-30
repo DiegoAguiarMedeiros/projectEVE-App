@@ -6,6 +6,10 @@ import { UnsyncedBadge } from '../components/UnsyncedBadge';
 import { OfflineSyncBanner } from '../components/OfflineSyncBanner';
 import { useOfflineSyncStore } from '../store/useOfflineSyncStore';
 import { SyncConflictsScreen } from 'src/features/sync/screens/SyncConflictsScreen';
+import {
+  extractRecordSummaryChips,
+  formatConflictFieldValue,
+} from 'src/features/sync/utils/conflictFormatters';
 import * as syncService from 'src/features/sync/api/syncService';
 
 jest.mock('src/components/Toast', () => ({
@@ -116,7 +120,15 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
       .spyOn(syncService, 'resolveConflict')
       .mockResolvedValue({ data: { conflict: {} as any } } as any);
 
-    const qc = new QueryClient();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    qc.setQueryData(['envelopes'], [
+      { id: 'env-1', name: 'Mercado', color: '#22C55E', percentage: 20 },
+    ]);
+    qc.setQueryData(['credit-cards'], {
+      data: [{ id: 'card-1', name: 'Nubank', flag: 'Mastercard' }],
+    });
     const goBack = jest.fn();
 
     useOfflineSyncStore.setState({
@@ -162,6 +174,160 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
     });
     expect(useOfflineSyncStore.getState().openConflicts).toHaveLength(0);
     expect(goBack).toHaveBeenCalled();
+    TestRenderer.act(() => unmount());
+  });
+
+  it('formats conflict field values and record summary chips cleanly', () => {
+    const dict: Record<string, string> = {
+      'transaction.status.completed': 'Pago',
+      'transaction.status.pending': 'Pendente',
+      'envelope.transaction.payment_method.CreditCard': 'Cartão de Crédito',
+      'sync.values.yes': 'Sim',
+      'sync.values.no': 'Não',
+      'sync.values.none': 'Nenhum',
+      'sync.values.type_debit': 'Saída',
+    };
+    const mockT = ((key: string, fallback?: string) =>
+      dict[key] ?? (typeof fallback === 'string' ? fallback : key)) as any;
+
+    const ctx = {
+      t: mockT,
+      envelopesMap: {
+        'env-1': { id: 'env-1', name: 'Mercado', color: '#22C55E' },
+      },
+      cardsMap: {
+        'card-1': { id: 'card-1', name: 'Nubank', flag: 'Mastercard' },
+      },
+    };
+
+    const statusRes = formatConflictFieldValue(
+      'status',
+      'transaction.status.completed',
+      ctx
+    );
+    expect(statusRes).toEqual({ text: 'Pago', tone: 'success' });
+
+    const amountRes = formatConflictFieldValue('amount', 150, ctx);
+    expect(amountRes.text).toContain('150');
+
+    const envRes = formatConflictFieldValue('envelopeId', 'env-1', ctx);
+    expect(envRes).toEqual({ text: 'Mercado', colorDot: '#22C55E' });
+
+    const cardRes = formatConflictFieldValue('creditCardId', 'card-1', ctx);
+    expect(cardRes).toEqual({ text: 'Nubank (Mastercard)' });
+
+    const chips = extractRecordSummaryChips(
+      {
+        id: 'c-1',
+        userId: 'u-1',
+        opId: 'op-1',
+        entityType: 'transactions',
+        entityId: 'tx-1',
+        action: 'PATCH_STATUS',
+        conflictKind: 'MODIFY_DELETE',
+        baseVersion: 1,
+        remoteVersion: 2,
+        baseSnapshot: {
+          description: 'Compra',
+          amount: 150,
+          status: 'transaction.status.pending',
+          envelopeId: 'env-1',
+          paymentMethod: 'CreditCard',
+          creditCardId: 'card-1',
+        },
+        localSnapshot: {
+          description: 'Compra',
+          amount: 150,
+          status: 'transaction.status.completed',
+          envelopeId: 'env-1',
+          paymentMethod: 'CreditCard',
+          creditCardId: 'card-1',
+        },
+        remoteSnapshot: null,
+        autoMergedSnapshot: null,
+        conflictingFields: ['status'],
+        errorCode: null,
+        status: 'OPEN',
+        resolution: null,
+        resolvedAt: null,
+        createdAt: new Date().toISOString(),
+      },
+      ctx
+    );
+
+    expect(chips.some((c) => c.key === 'envelopeId' && c.label === 'Mercado')).toBe(
+      true
+    );
+    expect(chips.some((c) => c.key === 'paymentMethod' && c.label === 'Cartão de Crédito')).toBe(
+      true
+    );
+    // Status chip is omitted from summary when already shown in the diff list
+    expect(chips.some((c) => c.key === 'status')).toBe(false);
+  });
+
+  it('renders tailored MODIFY_DELETE UI without raw markers or merge button', () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    qc.setQueryData(['envelopes'], [
+      { id: 'env-1', name: 'Mercado', color: '#22C55E', percentage: 20 },
+    ]);
+    qc.setQueryData(['credit-cards'], { data: [] });
+
+    useOfflineSyncStore.setState({
+      openConflicts: [
+        {
+          id: 'conflict-md',
+          userId: 'user-1',
+          opId: 'op-md',
+          entityType: 'transactions',
+          entityId: 'tx-md',
+          action: 'PATCH_STATUS',
+          conflictKind: 'MODIFY_DELETE',
+          baseVersion: 1,
+          remoteVersion: 2,
+          baseSnapshot: {
+            description: 'Internet',
+            amount: 120,
+            status: 'transaction.status.pending',
+            envelopeId: 'env-1',
+          },
+          localSnapshot: {
+            description: 'Internet',
+            amount: 120,
+            status: 'transaction.status.completed',
+            envelopeId: 'env-1',
+          },
+          remoteSnapshot: null,
+          autoMergedSnapshot: null,
+          conflictingFields: ['status'],
+          errorCode: null,
+          status: 'OPEN',
+          resolution: null,
+          resolvedAt: null,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      entityStatusMap: { 'tx-md': 'conflict' },
+    });
+
+    const { getByText, queryByTestId, queryByText, unmount } = render(
+      <QueryClientProvider client={qc}>
+        <SyncConflictsScreen navigation={{ goBack: jest.fn() }} />
+      </QueryClientProvider>
+    );
+
+    expect(getByText('sync.badges.modified_on_app')).toBeTruthy();
+    expect(getByText('sync.badges.deleted_on_server')).toBeTruthy();
+    expect(getByText('sync.buttons.keep_deletion')).toBeTruthy();
+    expect(getByText('sync.buttons.restore_app_version')).toBeTruthy();
+    expect(queryByTestId('resolve-custom-merge')).toBeNull();
+    expect(getByText('sync.actions.PATCH_STATUS')).toBeTruthy();
+    expect(getByText('sync.actions.PATCH_STATUS').props.children).not.toBe(
+      'PATCH_STATUS'
+    );
+    expect(queryByText('<<<<<<<')).toBeNull();
+    expect(queryByText('>>>>>>>')).toBeNull();
     TestRenderer.act(() => unmount());
   });
 });

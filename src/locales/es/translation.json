@@ -1104,10 +1104,10 @@
       "base_label": "BASE (Original)"
     },
     "kinds": {
-      "FIELD_COLLISION": "Colisión de campos (editado en dos dispositivos)",
-      "MODIFY_DELETE": "Editado sin conexión, pero eliminado en el servidor",
-      "DELETE_MODIFY": "Eliminado sin conexión, pero modificado en el servidor",
-      "DOMAIN_RULE": "Conflicto de validación tras la sincronización"
+      "FIELD_COLLISION": "Edición simultánea",
+      "MODIFY_DELETE": "Editado offline y eliminado en el servidor",
+      "DELETE_MODIFY": "Eliminado offline y editado en el servidor",
+      "DOMAIN_RULE": "Ajuste necesario"
     },
     "entities": {
       "transactions": "Transacción",
@@ -1154,6 +1154,58 @@
       "referenceMonth": "Mes de referencia",
       "totalIncomeProcessed": "Total procesado",
       "isSplitted": "Dividida"
+    },
+    "actions": {
+      "CREATE": "Creación",
+      "UPDATE": "Edición",
+      "PATCH_STATUS": "Cambio de estado",
+      "DELETE": "Eliminación"
+    },
+    "explanations": {
+      "FIELD_COLLISION": "Este elemento se modificó sin conexión en la App y también en el servidor antes de sincronizar. Elige qué valor conservar en cada campo.",
+      "MODIFY_DELETE": "Editaste este elemento sin conexión, pero fue eliminado en el servidor (Web) antes de sincronizar. Puedes mantener la eliminación o restaurar la versión de la App.",
+      "DELETE_MODIFY": "Eliminaste este elemento sin conexión, pero fue modificado en el servidor (Web) antes de sincronizar. Puedes confirmar la eliminación o mantener la versión del servidor.",
+      "DOMAIN_RULE": "El cambio realizado sin conexión no pudo aplicarse automáticamente porque incumplió una regla de validación (como el límite de saldo del sobre). Ajusta el valor o descarta el cambio."
+    },
+    "badges": {
+      "deleted_on_server": "Eliminado en el Servidor (Web)",
+      "deleted_on_app": "Eliminado en la App (Offline)",
+      "modified_on_app": "Modificado en la App (Offline)",
+      "modified_on_server": "Modificado en el Servidor (Web)",
+      "record_summary": "Resumen del elemento",
+      "what_changed": "Qué cambió"
+    },
+    "values": {
+      "original_value": "Antes: {{value}}",
+      "yes": "Sí",
+      "no": "No",
+      "none": "Ninguno",
+      "type_debit": "Gasto",
+      "type_credit": "Ingreso",
+      "type_both": "Ambos",
+      "alloc_percentage": "Porcentaje",
+      "alloc_fixed": "Monto fijo",
+      "debt_status_pending": "Pendiente",
+      "debt_status_paid": "Pagado",
+      "debt_status_overdue": "Vencido",
+      "debt_type_Loan": "Préstamo",
+      "debt_type_Financing": "Financiamiento",
+      "debt_type_CreditCard": "Tarjeta de crédito",
+      "debt_type_Installment": "Cuotas",
+      "debt_type_Overdraft": "Sobregiro",
+      "debt_type_Personal": "Personal",
+      "debt_type_Other": "Otro"
+    },
+    "buttons": {
+      "keep_deletion": "Mantener eliminación",
+      "restore_app_version": "Restaurar versión de la App",
+      "confirm_deletion": "Confirmar eliminación",
+      "keep_server_version": "Mantener versión del Servidor",
+      "use_all_app": "Usar todo de la App",
+      "use_all_server": "Usar todo del Servidor",
+      "confirm_selected": "Aplicar selección",
+      "discard_offline": "Descartar cambio",
+      "save_adjusted": "Guardar valor ajustado"
     }
   }
 }

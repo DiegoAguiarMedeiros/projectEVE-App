@@ -1101,10 +1101,10 @@
       "base_label": "BASE (Original)"
     },
     "kinds": {
-      "FIELD_COLLISION": "Field collision (modified on two devices)",
-      "MODIFY_DELETE": "Edited offline, but deleted on server",
-      "DELETE_MODIFY": "Deleted offline, but modified on server",
-      "DOMAIN_RULE": "Business rule validation conflict after sync"
+      "FIELD_COLLISION": "Simultaneous edit",
+      "MODIFY_DELETE": "Edited offline and deleted on server",
+      "DELETE_MODIFY": "Deleted offline and edited on server",
+      "DOMAIN_RULE": "Adjustment required"
     },
     "entities": {
       "transactions": "Transaction",
@@ -1151,6 +1151,58 @@
       "referenceMonth": "Reference month",
       "totalIncomeProcessed": "Total processed",
       "isSplitted": "Split"
+    },
+    "actions": {
+      "CREATE": "Created",
+      "UPDATE": "Edited",
+      "PATCH_STATUS": "Status changed",
+      "DELETE": "Deleted"
+    },
+    "explanations": {
+      "FIELD_COLLISION": "This item was modified offline on the App and also on the server before syncing. Choose which value to keep for each field below.",
+      "MODIFY_DELETE": "You edited this item while offline, but it was deleted on the server (Web) before syncing. You can keep the deletion or restore the App version.",
+      "DELETE_MODIFY": "You deleted this item while offline, but it was updated on the server (Web) before syncing. You can confirm the deletion or keep the current server version.",
+      "DOMAIN_RULE": "Your offline change could not be applied automatically because it violated a validation rule (such as an envelope balance limit). Adjust the value or discard the change."
+    },
+    "badges": {
+      "deleted_on_server": "Deleted on Server (Web)",
+      "deleted_on_app": "Deleted on App (Offline)",
+      "modified_on_app": "Modified on App (Offline)",
+      "modified_on_server": "Modified on Server (Web)",
+      "record_summary": "Item summary",
+      "what_changed": "What changed"
+    },
+    "values": {
+      "original_value": "Before: {{value}}",
+      "yes": "Yes",
+      "no": "No",
+      "none": "None",
+      "type_debit": "Expense",
+      "type_credit": "Income",
+      "type_both": "Both",
+      "alloc_percentage": "Percentage",
+      "alloc_fixed": "Fixed amount",
+      "debt_status_pending": "Pending",
+      "debt_status_paid": "Paid",
+      "debt_status_overdue": "Overdue",
+      "debt_type_Loan": "Loan",
+      "debt_type_Financing": "Financing",
+      "debt_type_CreditCard": "Credit card",
+      "debt_type_Installment": "Installment",
+      "debt_type_Overdraft": "Overdraft",
+      "debt_type_Personal": "Personal",
+      "debt_type_Other": "Other"
+    },
+    "buttons": {
+      "keep_deletion": "Keep deletion",
+      "restore_app_version": "Restore App version",
+      "confirm_deletion": "Confirm deletion",
+      "keep_server_version": "Keep Server version",
+      "use_all_app": "Use all from App",
+      "use_all_server": "Use all from Server",
+      "confirm_selected": "Apply selection",
+      "discard_offline": "Discard change",
+      "save_adjusted": "Save adjusted value"
     }
   }
 }
