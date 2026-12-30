@@ -29,6 +29,10 @@ import { Month, ProcessedIncomesMonthResponse } from 'src/types';
 import { MonthYearPickerHeader } from 'src/components/MonthYearPickerHeader';
 import { useToast } from 'src/components/Toast';
 import { useRealtimeSync } from 'src/hooks/useRealtimeSync';
+import { useOfflineSyncEngine } from 'src/offline/engine/SyncEngine';
+import { OfflineSyncBanner } from 'src/offline/components/OfflineSyncBanner';
+import { SyncConflictsScreen } from 'src/features/sync/screens/SyncConflictsScreen';
+import { navigationRef } from 'src/navigation/navigationRef';
 
 // Screens (Feature Modules)
 import {
@@ -331,6 +335,7 @@ const MainTabsNavigator: React.FC<{ navigation: any }> = ({ navigation }) => {
         navigation={navigation}
         disableMonthPicker={activeTabName === 'SettingsTab'}
       />
+      <OfflineSyncBanner />
       <Tab.Navigator
         screenListeners={{
           state: (e) => {
@@ -502,7 +507,9 @@ export const RootNavigator: React.FC = () => {
   const { colors } = useAppTheme();
   const { data: user, isLoading, error } = useUser();
 
-  useRealtimeSync(user && !error ? user.id : undefined);
+  const authenticatedUserId = user && !error ? user.id : undefined;
+  useRealtimeSync(authenticatedUserId);
+  useOfflineSyncEngine(authenticatedUserId);
 
   if (isLoading) {
     return (
@@ -520,7 +527,7 @@ export const RootNavigator: React.FC = () => {
   const isAuthenticated = !!user && !error;
 
   return (
-    <NavigationContainer linking={linkingConfig}>
+    <NavigationContainer ref={navigationRef} linking={linkingConfig}>
       {!isAuthenticated ? (
         <AuthStack.Navigator screenOptions={{ headerShown: false }}>
           <AuthStack.Screen name="SignIn" component={SignInScreen} />
@@ -572,6 +579,11 @@ export const RootNavigator: React.FC = () => {
             name="Profile"
             component={ProfileScreen}
             options={{ title: t('profile.title') }}
+          />
+          <AppStack.Screen
+            name="SyncConflicts"
+            component={SyncConflictsScreen}
+            options={{ title: t('sync.conflicts.title') }}
           />
         </AppStack.Navigator>
       )}

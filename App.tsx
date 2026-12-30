@@ -7,21 +7,35 @@ import { loadSavedLanguage } from 'src/locales/i18n';
 import { ThemeProvider, useAppTheme } from 'src/theme';
 import { ToastProvider } from 'src/components/Toast';
 import { RootNavigator } from 'src/navigation/RootNavigator';
-import { initAuthTokens, setOnUnauthorizedCallback } from 'src/api/client';
+import { initAuthTokens, getAccessToken, setOnUnauthorizedCallback } from 'src/api/client';
 import { usePreferencesStore } from 'src/store/usePreferencesStore';
 import { useIncomeStore } from 'src/store/useIncomeStore';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
+import { getBootstrapStorage } from 'src/offline/storage/mmkvStorage';
+import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
+import {
+  hydrateQueryClientFromMMKV,
+  resetWindowCacheSession,
+} from 'src/offline/window/WindowCacheManager';
+import { User } from 'src/types';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: 'offlineFirst',
       staleTime: 10000,
+      gcTime: Infinity,
       retry: 1,
+    },
+    mutations: {
+      networkMode: 'offlineFirst',
     },
   },
 });
 
 setOnUnauthorizedCallback(() => {
+  resetWindowCacheSession();
+  useOfflineSyncStore.getState().clearForLogout();
   queryClient.removeQueries({
     predicate: (query) => query.queryKey[0] !== 'user',
   });
@@ -49,6 +63,16 @@ export default function App() {
 
   useEffect(() => {
     Promise.all([initAuthTokens(), loadSavedLanguage(), hydratePrefs()])
+      .then(() => {
+        if (getAccessToken()) {
+          const cachedUser = getBootstrapStorage().getJSON<User>('last_user');
+          if (cachedUser?.id) {
+            queryClient.setQueryData(['user'], cachedUser);
+            useOfflineSyncStore.getState().hydrateForUser(cachedUser.id);
+            hydrateQueryClientFromMMKV(cachedUser.id, queryClient);
+          }
+        }
+      })
       .finally(() => setReady(true));
   }, [hydratePrefs]);
 

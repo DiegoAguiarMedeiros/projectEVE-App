@@ -523,6 +523,7 @@ export const DebtsScreen: React.FC = () => {
               return (
                 <ItemRow
                   key={debt.id}
+                  entityId={debt.id}
                   hideDivider={idx === activeDebts.length - 1}
                   avatarBg={colors.error.lighter}
                   avatarIcon="account-balance"

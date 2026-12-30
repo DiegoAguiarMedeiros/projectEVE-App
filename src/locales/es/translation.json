@@ -1069,5 +1069,91 @@
     "hue": "Tono",
     "saturation": "Saturación",
     "brightness": "Brillo"
+  },
+  "sync": {
+    "badge": {
+      "unsynced": "No sincronizado",
+      "syncing": "Sincronizando...",
+      "conflict": "Conflicto"
+    },
+    "banner": {
+      "offline": "Modo sin conexión",
+      "pending_one": "{{count}} cambio pendiente",
+      "pending_other": "{{count}} cambios pendientes",
+      "syncing": "Sincronizando cambios...",
+      "conflicts_one": "{{count}} conflicto detectado — Resolver",
+      "conflicts_other": "{{count}} conflictos detectados — Resolver"
+    },
+    "errors": {
+      "parent_in_conflict": "El elemento padre tiene un conflicto de sincronización",
+      "conflict_not_found": "Conflicto no encontrado",
+      "invalid_resolution": "Tipo de resolución inválido",
+      "resolve_failed": "No se pudo aplicar la resolución. Ajusta el valor."
+    },
+    "conflicts": {
+      "title": "Conflictos de sincronización",
+      "pending_banner": "{{count}} conflicto(s) de sincronización",
+      "ours_label": "App (Sin conexión)",
+      "theirs_label": "Servidor (Web)",
+      "keep_local": "Mantener App",
+      "keep_remote": "Mantener Servidor",
+      "apply_merge": "Combinar campos",
+      "custom_amount_label": "Ajustar valor final",
+      "resolved_success": "¡Conflicto resuelto con éxito!",
+      "empty": "No hay conflictos pendientes.",
+      "base_label": "BASE (Original)"
+    },
+    "kinds": {
+      "FIELD_COLLISION": "Colisión de campos (editado en dos dispositivos)",
+      "MODIFY_DELETE": "Editado sin conexión, pero eliminado en el servidor",
+      "DELETE_MODIFY": "Eliminado sin conexión, pero modificado en el servidor",
+      "DOMAIN_RULE": "Conflicto de validación tras la sincronización"
+    },
+    "entities": {
+      "transactions": "Transacción",
+      "transaction-entries": "Movimiento",
+      "credit-cards": "Tarjeta",
+      "debts": "Deuda",
+      "envelopes": "Sobre",
+      "fixed-expenses": "Gasto fijo",
+      "goals": "Meta",
+      "incomes": "Ingreso",
+      "processed-incomes": "Ingreso procesado"
+    },
+    "fields": {
+      "description": "Descripción",
+      "name": "Nombre",
+      "amount": "Monto",
+      "amountTotal": "Monto total",
+      "date": "Fecha",
+      "startDate": "Fecha de inicio",
+      "status": "Estado",
+      "type": "Tipo",
+      "paymentMethod": "Método de pago",
+      "creditCardId": "Tarjeta",
+      "envelopeId": "Sobre",
+      "color": "Color",
+      "percentage": "Porcentaje",
+      "allocationType": "Tipo de asignación",
+      "fixedAmount": "Monto fijo",
+      "order": "Orden",
+      "paymentDay": "Día de pago",
+      "closingDay": "Día de cierre",
+      "dueDay": "Día de vencimiento",
+      "flag": "Marca",
+      "installmentsTotal": "Cuotas totales",
+      "installmentsPaid": "Cuotas pagadas",
+      "debtType": "Tipo de deuda",
+      "deadline": "Plazo",
+      "monthYear": "Unidad del plazo",
+      "note": "Nota",
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año",
+      "referenceYear": "Año de referencia",
+      "referenceMonth": "Mes de referencia",
+      "totalIncomeProcessed": "Total procesado",
+      "isSplitted": "Dividida"
+    }
   }
 }

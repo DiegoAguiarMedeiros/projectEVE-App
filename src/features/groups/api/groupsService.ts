@@ -1,4 +1,5 @@
 import { api } from 'src/api/client';
+import { generateUuid } from 'src/offline/utils/uuid';
 import {
   CreateGroupPayload,
   GroupDTO,
@@ -32,7 +33,10 @@ export const respondGroupInvitation = async (payload: {
 export const createGroup = async (
   payload: CreateGroupPayload
 ): Promise<GroupDTO> => {
-  const res = await api.post<GroupDTO>('/groups', payload);
+  const res = await api.post<GroupDTO>('/groups', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
   return res.data;
 };
 
@@ -86,7 +90,10 @@ export const transferGroupFunds = async (payload: {
 }): Promise<GroupTransferDTO> => {
   const res = await api.post<GroupTransferDTO>(
     `/groups/${payload.groupId}/transfers`,
-    payload.data
+    {
+      ...payload.data,
+      id: payload.data.id ?? generateUuid(),
+    }
   );
   return res.data;
 };

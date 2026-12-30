@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from 'src/theme';
+import { UnsyncedBadge } from 'src/offline/components/UnsyncedBadge';
 
 export type ItemAction = {
   label: string;
@@ -32,6 +33,7 @@ export interface ItemRowProps {
   menuActions?: ItemAction[];
   onPress?: () => void;
   hideDivider?: boolean;
+  entityId?: string;
   testID?: string;
 }
 
@@ -47,6 +49,7 @@ export const ItemRow: React.FC<ItemRowProps> = ({
   menuActions,
   onPress,
   hideDivider,
+  entityId,
   testID,
 }) => {
   const { colors } = useAppTheme();
@@ -92,12 +95,15 @@ export const ItemRow: React.FC<ItemRowProps> = ({
         )}
 
         <View style={styles.middle}>
-          <Text
-            numberOfLines={1}
-            style={[styles.title, { color: colors.text.primary }]}
-          >
-            {title}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text
+              numberOfLines={1}
+              style={[styles.title, { color: colors.text.primary, flexShrink: 1 }]}
+            >
+              {title}
+            </Text>
+            <UnsyncedBadge entityId={entityId} compact />
+          </View>
           {subtitle ? <View style={styles.subtitleRow}>{subtitle}</View> : null}
         </View>
 
@@ -207,6 +213,11 @@ const styles = StyleSheet.create({
   middle: {
     flex: 1,
     minWidth: 0,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   title: {
     fontSize: 14,

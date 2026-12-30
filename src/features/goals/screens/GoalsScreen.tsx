@@ -253,6 +253,7 @@ export const GoalsScreen: React.FC = () => {
               return (
                 <ItemRow
                   key={goal.id}
+                  entityId={goal.id}
                   hideDivider={idx === items.length - 1}
                   avatarBg={colors.primary.lighter}
                   avatarIcon="savings"

@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useToast } from 'src/components/Toast';
 import * as apiService from 'src/api/services';
 import { Envelopes, EnvelopesPost } from 'src/types';
+import {
+  removeFromArrayQuery,
+  runOfflineFirstMutation,
+  upsertInArrayQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
 
 export function useListEnvelopes() {
   return useQuery({
@@ -23,10 +29,25 @@ export function useCreateEnvelopes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: EnvelopesPost) => apiService.createEnvelopes(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: EnvelopesPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: EnvelopesPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'envelopes',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createEnvelopes(fullPayload),
+        optimisticUpdate: () =>
+          upsertInArrayQuery(queryClient, ['envelopes'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.envelopes.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'notifications.envelopes.error_create';
@@ -40,10 +61,22 @@ export function useUpdateEnvelopes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: Envelopes) => apiService.updateEnvelopes(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: Envelopes) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'envelopes',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateEnvelopes(payload),
+        optimisticUpdate: () =>
+          upsertInArrayQuery(queryClient, ['envelopes'], payload as any),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.envelopes.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'notifications.envelopes.error_update';
@@ -57,10 +90,21 @@ export function useDeleteEnvelopes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteEnvelopes(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'envelopes',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteEnvelopes(id),
+        optimisticUpdate: () => removeFromArrayQuery(queryClient, ['envelopes'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.envelopes.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'notifications.envelopes.error_delete';

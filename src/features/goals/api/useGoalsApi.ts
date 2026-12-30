@@ -4,6 +4,12 @@ import { useToast } from 'src/components/Toast';
 import * as apiService from 'src/api/services';
 import { Goals, GoalsPost } from 'src/types';
 import {
+  removeFromPaginatedQuery,
+  runOfflineFirstMutation,
+  upsertInPaginatedQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
+import {
   useListEnvelopes,
 } from 'src/features/envelopes/api/useEnvelopesApi';
 import { useTotalProcessedIncomes } from 'src/features/incomes/api/useIncomesApi';
@@ -67,10 +73,25 @@ export function useCreateGoals() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: GoalsPost) => apiService.createGoals(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: GoalsPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: GoalsPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'goals',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createGoals(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['goals'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.goals.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['goals'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['goals'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -84,10 +105,22 @@ export function useUpdateGoals() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: Goals) => apiService.updateGoals(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: Goals) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'goals',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateGoals(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['goals'], payload as any, false),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.goals.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['goals'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['goals'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -101,10 +134,21 @@ export function useDeleteGoals() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteGoals(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'goals',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteGoals(id),
+        optimisticUpdate: () => removeFromPaginatedQuery(queryClient, ['goals'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.goals.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['goals'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['goals'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

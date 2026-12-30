@@ -8,6 +8,12 @@ import {
   FixedExpenses,
   FixedExpensesPost,
 } from 'src/types';
+import {
+  removeFromPaginatedQuery,
+  runOfflineFirstMutation,
+  upsertInPaginatedQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
 
 export function useListFixedExpenses() {
   return useQuery({
@@ -22,11 +28,26 @@ export function useCreateFixedExpenses() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: FixedExpensesPost) => apiService.createFixedExpenses(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: FixedExpensesPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: FixedExpensesPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'fixed-expenses',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createFixedExpenses(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['fixed-expenses'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.fixed_expenses.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -40,11 +61,23 @@ export function useUpdateFixedExpenses() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: FixedExpenses) => apiService.updateFixedExpenses(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: FixedExpenses) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'fixed-expenses',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateFixedExpenses(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['fixed-expenses'], payload as any, false),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.fixed_expenses.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -58,11 +91,23 @@ export function useDeleteFixedExpenses() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteFixedExpenses(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'fixed-expenses',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteFixedExpenses(id),
+        optimisticUpdate: () =>
+          removeFromPaginatedQuery(queryClient, ['fixed-expenses'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.fixed_expenses.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['fixed-expenses'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -84,10 +129,25 @@ export function useCreateCreditCards() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: CreditCardsPost) => apiService.createCreditCards(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: CreditCardsPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: CreditCardsPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'credit-cards',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createCreditCards(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['credit-cards'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.credit_cards.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -101,10 +161,22 @@ export function useUpdateCreditCards() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: CreditCards) => apiService.updateCreditCards(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: CreditCards) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'credit-cards',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateCreditCards(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['credit-cards'], payload as any, false),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.credit_cards.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -118,10 +190,22 @@ export function useDeleteCreditCards() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteCreditCards(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'credit-cards',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteCreditCards(id),
+        optimisticUpdate: () =>
+          removeFromPaginatedQuery(queryClient, ['credit-cards'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.credit_cards.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['credit-cards'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

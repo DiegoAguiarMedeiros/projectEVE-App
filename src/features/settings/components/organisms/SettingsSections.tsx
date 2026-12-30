@@ -83,6 +83,7 @@ export const IncomesSection: React.FC<{
           items.map((item, idx) => (
             <ItemRow
               key={item.id}
+              entityId={item.id}
               hideDivider={idx === items.length - 1}
               avatarBg={colors.success.lighter}
               avatarIcon="arrow-downward"
@@ -351,6 +352,7 @@ export const GoalsSettingsSection: React.FC<{
           items.map((item, idx) => (
             <ItemRow
               key={item.id}
+              entityId={item.id}
               hideDivider={idx === items.length - 1}
               avatarBg={colors.primary.lighter}
               avatarIcon="savings"
@@ -452,6 +454,7 @@ export const FixedExpensesSection: React.FC<{
             return (
               <ItemRow
                 key={item.id}
+                entityId={item.id}
                 hideDivider={idx === items.length - 1}
                 avatarBg={colors.error.lighter}
                 avatarIcon="arrow-upward"
@@ -557,6 +560,7 @@ export const DebtsSettingsSection: React.FC<{
           items.map((item, idx) => (
             <ItemRow
               key={item.id}
+              entityId={item.id}
               hideDivider={idx === items.length - 1}
               avatarBg={colors.error.lighter}
               avatarIcon="account-balance"
@@ -654,6 +658,7 @@ export const CreditCardsSection: React.FC<{
           items.map((item, idx) => (
             <ItemRow
               key={item.id}
+              entityId={item.id}
               hideDivider={idx === items.length - 1}
               avatarBg={
                 item.color

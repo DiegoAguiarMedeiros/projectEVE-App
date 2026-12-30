@@ -327,6 +327,7 @@ export const EnvelopesScreen: React.FC<{ navigation: any }> = ({
                   return (
                     <ItemRow
                       key={tx.id}
+                      entityId={tx.id}
                       hideDivider={idx === group.items.length - 1}
                       avatarBg={
                         isDebit ? colors.error.lighter : colors.success.lighter

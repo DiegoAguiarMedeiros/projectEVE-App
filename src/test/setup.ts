@@ -166,6 +166,50 @@ jest.mock('@react-native-community/slider', () => ({
   default: createHostComponent('Slider'),
 }));
 
+jest.mock('react-native-mmkv', () => {
+  class MockMMKV {
+    private store = new Map<string, string>();
+    getString(key: string): string | undefined {
+      return this.store.get(key);
+    }
+    set(key: string, value: string): void {
+      this.store.set(key, String(value));
+    }
+    delete(key: string): void {
+      this.store.delete(key);
+    }
+    contains(key: string): boolean {
+      return this.store.has(key);
+    }
+    getAllKeys(): string[] {
+      return Array.from(this.store.keys());
+    }
+    clearAll(): void {
+      this.store.clear();
+    }
+  }
+  return { MMKV: MockMMKV };
+});
+
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: {
+    fetch: jest.fn(async () => ({
+      isConnected: true,
+      isInternetReachable: true,
+    })),
+    addEventListener: jest.fn(() => jest.fn()),
+  },
+}));
+
+jest.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({
+    isReady: jest.fn(() => false),
+    getCurrentRoute: jest.fn(() => undefined),
+    navigate: jest.fn(),
+  }),
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, any>) =>

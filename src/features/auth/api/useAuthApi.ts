@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as apiService from 'src/api/services';
 import { useIncomeStore } from 'src/store/useIncomeStore';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
+import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
+import { resetWindowCacheSession } from 'src/offline/window/WindowCacheManager';
 import { LoginPayload, RegisterPayload } from 'src/types';
 
 export function useLogin(onSuccess?: () => void) {
@@ -36,6 +38,8 @@ export function useLogout(onSuccess?: () => void) {
   return useMutation({
     mutationFn: () => apiService.logout(),
     onSettled: () => {
+      resetWindowCacheSession();
+      useOfflineSyncStore.getState().clearForLogout();
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== 'user',
       });

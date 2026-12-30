@@ -8,6 +8,12 @@ import {
   ProcessedIncomes,
   ProcessedIncomesPayload,
 } from 'src/types';
+import {
+  removeFromPaginatedQuery,
+  runOfflineFirstMutation,
+  upsertInPaginatedQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
 
 export function useListIncomes() {
   return useQuery({
@@ -29,12 +35,27 @@ export function useCreateIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: IncomesPost) => apiService.createIncomes(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: IncomesPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: IncomesPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'incomes',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createIncomes(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['incomes'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.incomes.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -48,12 +69,24 @@ export function useUpdateIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: Incomes) => apiService.updateIncomes(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: Incomes) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'incomes',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateIncomes(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['incomes'], payload as any, false),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.incomes.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -67,12 +100,23 @@ export function useDeleteIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteIncomes(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'incomes',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteIncomes(id),
+        optimisticUpdate: () => removeFromPaginatedQuery(queryClient, ['incomes'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.incomes.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -134,17 +178,36 @@ export function useCreateProcessedIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: ProcessedIncomesPayload) => apiService.processIncome(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: ProcessedIncomesPayload) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: ProcessedIncomesPayload = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'processed-incomes',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.processIncome(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(
+            queryClient,
+            ['processed-incomes', Number(payload.year), Number(payload.month)],
+            fullPayload as any
+          ),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.processed_incomes.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -158,16 +221,33 @@ export function useUpdateProcessedIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: ProcessedIncomes) => apiService.updateProcessedIncomes(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: ProcessedIncomes) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'processed-incomes',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateProcessedIncomes(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(
+            queryClient,
+            ['processed-incomes', Number(payload.year), Number(payload.month)],
+            payload as any,
+            false
+          ),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.processed_incomes.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-by-year'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -181,13 +261,25 @@ export function useDeleteProcessedIncomes() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteProcessedIncome(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'processed-incomes',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteProcessedIncome(id),
+        optimisticUpdate: () =>
+          removeFromPaginatedQuery(queryClient, ['processed-incomes'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.processed_incomes.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
-      queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes'] });
+        queryClient.invalidateQueries({ queryKey: ['processed-incomes-total'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

@@ -1066,5 +1066,91 @@
     "hue": "Hue",
     "saturation": "Saturation",
     "brightness": "Brightness"
+  },
+  "sync": {
+    "badge": {
+      "unsynced": "Unsynced",
+      "syncing": "Syncing...",
+      "conflict": "Conflict"
+    },
+    "banner": {
+      "offline": "Offline mode",
+      "pending_one": "{{count}} pending change",
+      "pending_other": "{{count}} pending changes",
+      "syncing": "Syncing changes...",
+      "conflicts_one": "{{count}} conflict detected — Resolve",
+      "conflicts_other": "{{count}} conflicts detected — Resolve"
+    },
+    "errors": {
+      "parent_in_conflict": "Parent item has a sync conflict",
+      "conflict_not_found": "Conflict not found",
+      "invalid_resolution": "Invalid resolution type",
+      "resolve_failed": "Could not apply resolution. Please adjust the value."
+    },
+    "conflicts": {
+      "title": "Sync conflicts",
+      "pending_banner": "{{count}} sync conflict(s)",
+      "ours_label": "App (Offline)",
+      "theirs_label": "Server (Web)",
+      "keep_local": "Keep App",
+      "keep_remote": "Keep Server",
+      "apply_merge": "Merge fields",
+      "custom_amount_label": "Adjust final amount",
+      "resolved_success": "Conflict resolved successfully!",
+      "empty": "No pending conflicts.",
+      "base_label": "BASE (Original)"
+    },
+    "kinds": {
+      "FIELD_COLLISION": "Field collision (modified on two devices)",
+      "MODIFY_DELETE": "Edited offline, but deleted on server",
+      "DELETE_MODIFY": "Deleted offline, but modified on server",
+      "DOMAIN_RULE": "Business rule validation conflict after sync"
+    },
+    "entities": {
+      "transactions": "Transaction",
+      "transaction-entries": "Entry",
+      "credit-cards": "Card",
+      "debts": "Debt",
+      "envelopes": "Envelope",
+      "fixed-expenses": "Fixed expense",
+      "goals": "Goal",
+      "incomes": "Income",
+      "processed-incomes": "Processed income"
+    },
+    "fields": {
+      "description": "Description",
+      "name": "Name",
+      "amount": "Amount",
+      "amountTotal": "Total amount",
+      "date": "Date",
+      "startDate": "Start date",
+      "status": "Status",
+      "type": "Type",
+      "paymentMethod": "Payment method",
+      "creditCardId": "Card",
+      "envelopeId": "Envelope",
+      "color": "Color",
+      "percentage": "Percentage",
+      "allocationType": "Allocation type",
+      "fixedAmount": "Fixed amount",
+      "order": "Order",
+      "paymentDay": "Payment day",
+      "closingDay": "Closing day",
+      "dueDay": "Due day",
+      "flag": "Brand",
+      "installmentsTotal": "Total installments",
+      "installmentsPaid": "Paid installments",
+      "debtType": "Debt type",
+      "deadline": "Deadline",
+      "monthYear": "Deadline unit",
+      "note": "Note",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "referenceYear": "Reference year",
+      "referenceMonth": "Reference month",
+      "totalIncomeProcessed": "Total processed",
+      "isSplitted": "Split"
+    }
   }
 }

@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Envelopes } from 'src/types';
 import { fNumberToCurrency, getContrastColor } from 'src/utils/format';
+import { UnsyncedBadge } from 'src/offline/components/UnsyncedBadge';
 
 export interface RealEnvelopeCardProps {
   envelope: Envelopes;
@@ -117,12 +118,15 @@ export const RealEnvelopeCard: React.FC<RealEnvelopeCardProps> = ({
         {/* Content Layer */}
         <View style={styles.content}>
           <View style={styles.headerRow}>
-            <Text
-              numberOfLines={1}
-              style={[styles.envelopeName, { color: textColor }]}
-            >
-              {t(envelope.name)}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+              <Text
+                numberOfLines={1}
+                style={[styles.envelopeName, { color: textColor }]}
+              >
+                {t(envelope.name)}
+              </Text>
+              <UnsyncedBadge entityId={envelope.id} compact />
+            </View>
             <Text style={[styles.amountText, { color: textColor }]}>
               {fNumberToCurrency(envelope.amount ?? 0)}
             </Text>

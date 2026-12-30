@@ -1,4 +1,5 @@
 import { api, clearAuthTokens, saveAuthTokens } from '../client';
+import { generateUuid } from 'src/offline/utils/uuid';
 import {
   AnalyticsCurrentEnvelopes,
   AnalyticsEnvelopesByYear,
@@ -88,7 +89,10 @@ export const listWithAmount = (year: number, month: number) =>
   api.get<Envelopes[]>(`/envelopes/${year}/${month}`);
 
 export const createEnvelopes = (payload: EnvelopesPost) =>
-  api.post<Envelopes>('/envelopes', payload);
+  api.post<Envelopes>('/envelopes', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateEnvelopes = (payload: Envelopes) =>
   api.patch<Envelopes>(`/envelopes/${payload.id}`, payload);
@@ -96,12 +100,21 @@ export const updateEnvelopes = (payload: Envelopes) =>
 export const deleteEnvelopes = (id: string) => api.delete(`/envelopes/${id}`);
 
 export const transferEnvelopeBalance = (payload: {
+  id?: string;
+  debitTransactionId?: string;
+  creditTransactionId?: string;
   fromEnvelopeId: string;
   toEnvelopeId: string;
   amount: number;
   year: number;
   month: number;
-}) => api.post('/envelopes/transfer', payload);
+}) =>
+  api.post('/envelopes/transfer', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+    debitTransactionId: payload.debitTransactionId ?? generateUuid(),
+    creditTransactionId: payload.creditTransactionId ?? generateUuid(),
+  });
 
 // ─── Transactions Service ─────────────────────────────────────────────────────
 
@@ -136,7 +149,18 @@ export const getUpcomingPendingPayments = (params?: GetAllParams) =>
   api.get<Pagination<Transactions>>('/transactions/upcoming-pending', { params });
 
 export const createTransactions = (payload: TransactionsPost) =>
-  api.post<Transactions>('/transactions', payload);
+  api.post<Transactions>('/transactions', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+    ...(Array.isArray(payload.entries)
+      ? {
+          entries: payload.entries.map((entry) => ({
+            ...entry,
+            id: entry.id ?? generateUuid(),
+          })),
+        }
+      : {}),
+  });
 
 export const updateTransactions = (payload: Transactions) =>
   api.put<Transactions>(`/transactions/${payload.id}`, payload);
@@ -153,6 +177,7 @@ export const deleteAllTransactionsByEnvelope = (
 ) => api.delete(`/transactions/envelope/${year}/${month}/${envelopeId}`);
 
 export const addTransactionEntry = (payload: {
+  id?: string;
   transactionId: string;
   amount: number | string;
   date: string;
@@ -162,6 +187,7 @@ export const addTransactionEntry = (payload: {
   creditCardId?: string;
 }) =>
   api.post(`/transactions/${payload.transactionId}/entries`, {
+    id: payload.id ?? generateUuid(),
     amount: Number(payload.amount),
     date: payload.date,
     note: payload.note,
@@ -212,7 +238,10 @@ export const listIncomes = (params?: GetAllParams) =>
 export const listTotalIncomes = () => api.get<IncomesTotal>('/incomes/total');
 
 export const createIncomes = (payload: IncomesPost) =>
-  api.post<Incomes>('/incomes', payload);
+  api.post<Incomes>('/incomes', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateIncomes = (payload: Incomes) =>
   api.patch<Incomes>(`/incomes/${payload.id}`, payload);
@@ -231,7 +260,10 @@ export const reprocessMonth = (payload: { month: number; year: number }) =>
   api.post('/processed-incomes/reprocess', payload);
 
 export const processIncome = (payload: ProcessedIncomesPayload) =>
-  api.post<ProcessedIncomesResponse>('/processed-incomes', payload);
+  api.post<ProcessedIncomesResponse>('/processed-incomes', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const processedIncomes = (year: number, month: number, params?: GetAllParams) =>
   api.get<Pagination<ProcessedIncomes>>(`/processed-incomes/${year}/${month}`, { params });
@@ -259,7 +291,11 @@ export const deleteProcessedIncomesByMonth = (year: number, month: number) =>
 export const listGoals = (params?: GetAllParams) =>
   api.get<Pagination<Goals>>('/goals', { params });
 
-export const createGoals = (payload: GoalsPost) => api.post<Goals>('/goals', payload);
+export const createGoals = (payload: GoalsPost) =>
+  api.post<Goals>('/goals', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateGoals = (payload: Goals) =>
   api.patch<Goals>(`/goals/${payload.id}`, payload);
@@ -277,7 +313,11 @@ export const listDebts = (params?: GetAllParams) =>
 export const getDebtSummary = (month: number, year: number) =>
   api.get<DebtSummary>('/debts/summary', { params: { month, year } });
 
-export const createDebts = (payload: DebtsPost) => api.post<Debts>('/debts', payload);
+export const createDebts = (payload: DebtsPost) =>
+  api.post<Debts>('/debts', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateDebts = (payload: Debts) =>
   api.patch<Debts>(`/debts/${payload.id}`, payload);
@@ -293,7 +333,10 @@ export const listFixedExpenses = (params?: GetAllParams) =>
   api.get<Pagination<FixedExpenses>>('/fixed-expenses', { params });
 
 export const createFixedExpenses = (payload: FixedExpensesPost) =>
-  api.post<FixedExpenses>('/fixed-expenses', payload);
+  api.post<FixedExpenses>('/fixed-expenses', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateFixedExpenses = (payload: FixedExpenses) =>
   api.patch<FixedExpenses>(`/fixed-expenses/${payload.id}`, payload);
@@ -310,7 +353,10 @@ export const listCreditCards = (params?: GetAllParams) =>
   api.get<Pagination<CreditCards>>('/credit-cards', { params });
 
 export const createCreditCards = (payload: CreditCardsPost) =>
-  api.post<CreditCards>('/credit-cards', payload);
+  api.post<CreditCards>('/credit-cards', {
+    ...payload,
+    id: payload.id ?? generateUuid(),
+  });
 
 export const updateCreditCards = (payload: CreditCards) =>
   api.patch<CreditCards>(`/credit-cards/${payload.id}`, payload);

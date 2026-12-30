@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useToast } from 'src/components/Toast';
 import * as apiService from 'src/api/services';
 import { Debts, DebtsPost } from 'src/types';
+import {
+  removeFromPaginatedQuery,
+  runOfflineFirstMutation,
+  upsertInPaginatedQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
 
 export function useListDebts() {
   return useQuery({
@@ -31,12 +37,27 @@ export function useCreateDebts() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: DebtsPost) => apiService.createDebts(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: DebtsPost) => {
+      const id = payload.id ?? generateUuid();
+      const fullPayload: DebtsPost = { ...payload, id };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'debts',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createDebts(fullPayload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['debts'], fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.debts.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['debts'] });
-      queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['debts'] });
+        queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -50,12 +71,24 @@ export function useUpdateDebts() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: Debts) => apiService.updateDebts(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: Debts) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'debts',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateDebts(payload),
+        optimisticUpdate: () =>
+          upsertInPaginatedQuery(queryClient, ['debts'], payload as any, false),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.debts.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['debts'] });
-      queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['debts'] });
+        queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -69,12 +102,23 @@ export function useDeleteDebts() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteDebts(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) =>
+      runOfflineFirstMutation({
+        queryClient,
+        entityType: 'debts',
+        entityId: id,
+        action: 'DELETE',
+        payload: null,
+        onlineFn: () => apiService.deleteDebts(id),
+        optimisticUpdate: () => removeFromPaginatedQuery(queryClient, ['debts'], id),
+      }),
+    onSuccess: (outcome) => {
       showToast(t('notifications.debts.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['debts'] });
-      queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['debts'] });
+        queryClient.invalidateQueries({ queryKey: ['debts-summary'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

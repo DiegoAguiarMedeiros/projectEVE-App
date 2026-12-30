@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { useAppTheme } from 'src/theme';
 import { ItemRow } from 'src/shared/ui';
+import { UnsyncedBadge } from 'src/offline/components/UnsyncedBadge';
 import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
 import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
 import { useListEnvelopesWithAmount } from 'src/features/envelopes/api/useEnvelopesApi';
@@ -288,12 +289,15 @@ export const CardsScreen: React.FC = () => {
                 </View>
 
                 <View>
-                  <Text
-                    style={[styles.cardName, { color: cardTextColor }]}
-                    numberOfLines={1}
-                  >
-                    {card.name}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text
+                      style={[styles.cardName, { color: cardTextColor }]}
+                      numberOfLines={1}
+                    >
+                      {card.name}
+                    </Text>
+                    <UnsyncedBadge entityId={card.id} compact />
+                  </View>
                   {(card.closingDay || card.dueDay) && (
                     <Text
                       style={[
@@ -498,6 +502,7 @@ export const CardsScreen: React.FC = () => {
                   return (
                     <ItemRow
                       key={tx.id}
+                      entityId={tx.id}
                       hideDivider={idx === group.items.length - 1}
                       avatarBg={
                         isDebit ? colors.error.lighter : colors.success.lighter

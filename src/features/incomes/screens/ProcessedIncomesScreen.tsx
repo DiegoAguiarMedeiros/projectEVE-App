@@ -83,6 +83,7 @@ export const ProcessedIncomesScreen: React.FC = () => {
               return (
                 <ItemRow
                   key={item.id}
+                  entityId={item.id}
                   testID={`processed-income-row-${item.id}`}
                   hideDivider={idx === items.length - 1}
                   avatarBg={

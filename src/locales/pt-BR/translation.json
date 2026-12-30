@@ -1079,5 +1079,91 @@
     "hue": "Matiz",
     "saturation": "Saturação",
     "brightness": "Brilho"
+  },
+  "sync": {
+    "badge": {
+      "unsynced": "Não sincronizado",
+      "syncing": "Sincronizando...",
+      "conflict": "Conflito"
+    },
+    "banner": {
+      "offline": "Modo offline",
+      "pending_one": "{{count}} alteração pendente",
+      "pending_other": "{{count}} alterações pendentes",
+      "syncing": "Sincronizando alterações...",
+      "conflicts_one": "{{count}} conflito detectado — Resolver",
+      "conflicts_other": "{{count}} conflitos detectados — Resolver"
+    },
+    "errors": {
+      "parent_in_conflict": "O item pai está em conflito de sincronização",
+      "conflict_not_found": "Conflito não encontrado",
+      "invalid_resolution": "Tipo de resolução inválido",
+      "resolve_failed": "Não foi possível aplicar a resolução. Ajuste o valor."
+    },
+    "conflicts": {
+      "title": "Conflitos de sincronização",
+      "pending_banner": "{{count}} conflito(s) de sincronização",
+      "ours_label": "App (Offline)",
+      "theirs_label": "Servidor (Web)",
+      "keep_local": "Manter App",
+      "keep_remote": "Manter Servidor",
+      "apply_merge": "Mesclar campos",
+      "custom_amount_label": "Ajustar valor final",
+      "resolved_success": "Conflito resolvido com sucesso!",
+      "empty": "Nenhum conflito pendente.",
+      "base_label": "BASE (Original)"
+    },
+    "kinds": {
+      "FIELD_COLLISION": "Colisão de campos (alterado em dois dispositivos)",
+      "MODIFY_DELETE": "Editado offline, mas excluído no servidor",
+      "DELETE_MODIFY": "Excluído offline, mas alterado no servidor",
+      "DOMAIN_RULE": "Validação de regra de negócio após sincronização"
+    },
+    "entities": {
+      "transactions": "Transação",
+      "transaction-entries": "Lançamento",
+      "credit-cards": "Cartão",
+      "debts": "Dívida",
+      "envelopes": "Envelope",
+      "fixed-expenses": "Despesa fixa",
+      "goals": "Meta",
+      "incomes": "Renda",
+      "processed-incomes": "Renda processada"
+    },
+    "fields": {
+      "description": "Descrição",
+      "name": "Nome",
+      "amount": "Valor",
+      "amountTotal": "Valor total",
+      "date": "Data",
+      "startDate": "Data de início",
+      "status": "Status",
+      "type": "Tipo",
+      "paymentMethod": "Forma de pagamento",
+      "creditCardId": "Cartão",
+      "envelopeId": "Envelope",
+      "color": "Cor",
+      "percentage": "Porcentagem",
+      "allocationType": "Tipo de alocação",
+      "fixedAmount": "Valor fixo",
+      "order": "Ordem",
+      "paymentDay": "Dia de pagamento",
+      "closingDay": "Dia de fechamento",
+      "dueDay": "Dia de vencimento",
+      "flag": "Bandeira",
+      "installmentsTotal": "Total de parcelas",
+      "installmentsPaid": "Parcelas pagas",
+      "debtType": "Tipo de dívida",
+      "deadline": "Prazo",
+      "monthYear": "Unidade do prazo",
+      "note": "Observação",
+      "day": "Dia",
+      "month": "Mês",
+      "year": "Ano",
+      "referenceYear": "Ano de referência",
+      "referenceMonth": "Mês de referência",
+      "totalIncomeProcessed": "Total processado",
+      "isSplitted": "Dividida"
+    }
   }
 }

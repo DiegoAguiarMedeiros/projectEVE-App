@@ -8,6 +8,15 @@ import {
   TransactionsPost,
   TransactionsUpdateStatus,
 } from 'src/types';
+import {
+  adjustEnvelopeAmountOptimistic,
+  findTransactionInCache,
+  insertTransactionOptimistic,
+  removeFromPaginatedQuery,
+  runOfflineFirstMutation,
+  upsertInPaginatedQuery,
+} from 'src/offline/mutations/offlineMutations';
+import { generateUuid } from 'src/offline/utils/uuid';
 
 export function useListTransactionsByEnvelope(
   envelopeId: string,
@@ -83,14 +92,34 @@ export function useCreateTransactions() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: TransactionsPost) => apiService.createTransactions(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: TransactionsPost) => {
+      const id = payload.id ?? generateUuid();
+      const entries = Array.isArray(payload.entries)
+        ? payload.entries.map((entry) => ({
+            ...entry,
+            id: entry.id ?? generateUuid(),
+          }))
+        : undefined;
+      const fullPayload: TransactionsPost = { ...payload, id, ...(entries ? { entries } : {}) };
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'transactions',
+        entityId: id,
+        action: 'CREATE',
+        payload: fullPayload as Record<string, any>,
+        onlineFn: () => apiService.createTransactions(fullPayload),
+        optimisticUpdate: () => insertTransactionOptimistic(queryClient, fullPayload as any),
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.transactions.created'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message;
@@ -109,14 +138,47 @@ export function useUpdateTransactions() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: Transactions) => apiService.updateTransactions(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: Transactions) => {
+      const prev = findTransactionInCache(queryClient, payload.id);
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'transactions',
+        entityId: payload.id,
+        action: 'UPDATE',
+        payload: payload as Record<string, any>,
+        onlineFn: () => apiService.updateTransactions(payload),
+        optimisticUpdate: () => {
+          upsertInPaginatedQuery(queryClient, ['transactions'], payload as any, false);
+          upsertInPaginatedQuery(queryClient, ['upcoming-pending'], payload as any, false);
+          if (prev) {
+            const oldWasDone = prev.status === 'transaction.status.completed';
+            const newIsDone = payload.status === 'transaction.status.completed';
+            const oldAmt = oldWasDone ? Number(prev.amount ?? 0) : 0;
+            const newAmt = newIsDone ? Number(payload.amount ?? 0) : 0;
+            const diff = newAmt - oldAmt;
+            if (diff !== 0) {
+              const delta = payload.type === 'Debit' ? -diff : diff;
+              adjustEnvelopeAmountOptimistic(
+                queryClient,
+                payload.envelopeId,
+                payload.referenceYear,
+                payload.referenceMonth,
+                delta
+              );
+            }
+          }
+        },
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.transactions.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message;
@@ -135,16 +197,53 @@ export function useUpdateStatusTransactions() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (payload: TransactionsUpdateStatus) =>
-      apiService.updateStatusTransactions(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: TransactionsUpdateStatus) => {
+      const prev = findTransactionInCache(queryClient, payload.id);
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'transactions',
+        entityId: payload.id,
+        action: 'PATCH_STATUS',
+        payload: {
+          ...(prev || {}),
+          ...payload,
+        },
+        onlineFn: () => apiService.updateStatusTransactions(payload),
+        optimisticUpdate: () => {
+          if (prev) {
+            const updated = { ...prev, status: payload.status };
+            upsertInPaginatedQuery(queryClient, ['transactions'], updated, false);
+            if (payload.status === 'transaction.status.completed') {
+              removeFromPaginatedQuery(queryClient, ['upcoming-pending'], payload.id);
+            }
+            const oldWasDone = prev.status === 'transaction.status.completed';
+            const newIsDone = payload.status === 'transaction.status.completed';
+            if (oldWasDone !== newIsDone) {
+              const amount = Number(prev.amount ?? 0);
+              const sign = prev.type === 'Debit' ? -1 : 1;
+              const delta = newIsDone ? sign * amount : -sign * amount;
+              adjustEnvelopeAmountOptimistic(
+                queryClient,
+                prev.envelopeId,
+                prev.referenceYear,
+                prev.referenceMonth,
+                delta
+              );
+            }
+          }
+        },
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.transactions.updated'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['debts'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+        queryClient.invalidateQueries({ queryKey: ['debts'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';
@@ -158,14 +257,41 @@ export function useDeleteTransactions() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return useMutation({
-    mutationFn: (id: string) => apiService.deleteTransactions(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) => {
+      const prev = findTransactionInCache(queryClient, id);
+      return runOfflineFirstMutation({
+        queryClient,
+        entityType: 'transactions',
+        entityId: id,
+        action: 'DELETE',
+        payload: prev ? { ...prev } : null,
+        onlineFn: () => apiService.deleteTransactions(id),
+        optimisticUpdate: () => {
+          removeFromPaginatedQuery(queryClient, ['transactions'], id);
+          removeFromPaginatedQuery(queryClient, ['upcoming-pending'], id);
+          if (prev && prev.status === 'transaction.status.completed') {
+            const amount = Number(prev.amount ?? 0);
+            const delta = prev.type === 'Debit' ? amount : -amount;
+            adjustEnvelopeAmountOptimistic(
+              queryClient,
+              prev.envelopeId,
+              prev.referenceYear,
+              prev.referenceMonth,
+              delta
+            );
+          }
+        },
+      });
+    },
+    onSuccess: (outcome) => {
       showToast(t('notifications.transactions.deleted'), 'success');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
-      queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      if (!outcome?.offline) {
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['upcoming-pending'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-current-envelopes'] });
+        queryClient.invalidateQueries({ queryKey: ['graph-analytics-envelopes-month-overview'] });
+      }
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'errors.unexpected';

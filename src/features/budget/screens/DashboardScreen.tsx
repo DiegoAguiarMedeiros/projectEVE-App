@@ -494,6 +494,7 @@ export const DashboardScreen: React.FC = () => {
             return (
               <ItemRow
                 key={tx.id}
+                entityId={tx.id}
                 hideDivider={idx === upcomingItems.length - 1}
                 avatarBg={colors.error.lighter}
                 avatarIcon="arrow-upward"

@@ -58,9 +58,12 @@ export interface Envelopes {
   used?: number;
   order?: number;
   userId?: string;
+  version?: number;
 }
 
-export interface EnvelopesPost extends Omit<Envelopes, "id"> {}
+export interface EnvelopesPost extends Omit<Envelopes, "id"> {
+  id?: string;
+}
 
 export type TransactionsStatus =
   | "transaction.status.pending"
@@ -151,9 +154,11 @@ export interface Transactions {
   isTranslatable?: boolean;
   entries?: TransactionEntry[];
   splitInfo?: TransactionSplitInfo;
+  version?: number;
 }
 
 export interface TransactionsPost extends Omit<Transactions, "id"> {
+  id?: string;
   splits?: TransactionSplitInput[];
 }
 
@@ -169,13 +174,16 @@ export interface Incomes {
   description: string;
   amount: string;
   paymentDay: string;
+  version?: number;
 }
 
 export interface IncomesTotal {
   total: number;
 }
 
-export interface IncomesPost extends Omit<Incomes, "id"> {}
+export interface IncomesPost extends Omit<Incomes, "id"> {
+  id?: string;
+}
 
 export interface ProcessedIncomes {
   id: string;
@@ -187,9 +195,12 @@ export interface ProcessedIncomes {
   isSplitted: boolean;
   envelopeId?: string;
   isPendingAllocation?: boolean;
+  version?: number;
 }
 
-export interface ProcessedIncomesPayload extends Omit<ProcessedIncomes, "id"> {}
+export interface ProcessedIncomesPayload extends Omit<ProcessedIncomes, "id"> {
+  id?: string;
+}
 
 export interface ProcessedIncomesResponse {
   month: number;
@@ -218,9 +229,12 @@ export interface Goals {
   percentage: string | number;
   deadline: number;
   monthYear: boolean;
+  version?: number;
 }
 
-export interface GoalsPost extends Omit<Goals, "id"> {}
+export interface GoalsPost extends Omit<Goals, "id"> {
+  id?: string;
+}
 
 export type DebtsStatus =
   | "debt.status.pending"
@@ -258,9 +272,11 @@ export interface Debts {
   debtType?: DebtType;
   creditCardId?: string | null;
   startDate?: string | null;
+  version?: number;
 }
 
 export interface DebtsPost extends Omit<Debts, "id" | "paymentDay"> {
+  id?: string;
   paymentDay?: string;
 }
 
@@ -279,9 +295,12 @@ export interface FixedExpenses {
   paymentMethod?: PaymentMethod;
   creditCardId?: string;
   creditCardName?: string;
+  version?: number;
 }
 
-export interface FixedExpensesPost extends Omit<FixedExpenses, "id" | "creditCardName"> {}
+export interface FixedExpensesPost extends Omit<FixedExpenses, "id" | "creditCardName"> {
+  id?: string;
+}
 
 export type Flags =
   | "Visa"
@@ -314,9 +333,12 @@ export interface CreditCards {
   color?: string | null;
   active?: boolean;
   userId?: string;
+  version?: number;
 }
 
-export interface CreditCardsPost extends Omit<CreditCards, "id" | "active" | "userId"> {}
+export interface CreditCardsPost extends Omit<CreditCards, "id" | "active" | "userId"> {
+  id?: string;
+}
 
 export function filterCardsByPaymentMethod(
   cards: CreditCards[],
@@ -471,6 +493,7 @@ export interface GroupTransferDTO {
 }
 
 export interface CreateGroupPayload {
+  id?: string;
   name: string;
   description?: string | null;
 }
@@ -481,6 +504,7 @@ export interface UpdateGroupPayload {
 }
 
 export interface TransferGroupFundsPayload {
+  id?: string;
   toUserId: string;
   fromEnvelopeId: string;
   amount: number;
