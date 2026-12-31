@@ -177,7 +177,9 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
       const prevAmt = Number(prevSnap?.amount ?? 0);
       const prevCompleted = prevSnap?.status === 'transaction.status.completed';
       const nextStatus =
-        activeConflict.localSnapshot?.status ?? prevSnap?.status;
+        activeConflict.autoMergedSnapshot?.status ??
+        activeConflict.localSnapshot?.status ??
+        prevSnap?.status;
       const nextCompleted = nextStatus === 'transaction.status.completed';
       if (activeConflict.action === 'CREATE') {
         return Math.max(0, Math.round(customAmt * 100) / 100);
@@ -212,8 +214,13 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
     const initCustom: Record<string, string> = {};
     for (const f of getConflictDisplayFields(activeConflict)) {
       initChoices[f] = 'local';
-      if (f === 'amount' && activeConflict.localSnapshot?.amount !== undefined) {
-        initCustom[f] = String(activeConflict.localSnapshot.amount);
+      if (f === 'amount') {
+        const mergedAmt =
+          activeConflict.autoMergedSnapshot?.amount ??
+          activeConflict.localSnapshot?.amount;
+        if (mergedAmt !== undefined) {
+          initCustom[f] = String(mergedAmt);
+        }
       }
     }
     setFieldChoices(initChoices);
@@ -249,9 +256,13 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
 
   const buildCustomPayload = (): Record<string, any> | undefined => {
     if (!activeConflict) return undefined;
+    const { entries: _rEntries, ...remoteClean } =
+      activeConflict.remoteSnapshot || {};
+    const { entries: _aEntries, ...autoMergedClean } =
+      activeConflict.autoMergedSnapshot || {};
     const customPayload: Record<string, any> = {
-      ...(activeConflict.remoteSnapshot || {}),
-      ...(activeConflict.autoMergedSnapshot || {}),
+      ...remoteClean,
+      ...autoMergedClean,
     };
     for (const f of getConflictDisplayFields(activeConflict)) {
       if (
@@ -1404,7 +1415,8 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
               );
               const localVal = formatConflictFieldValue(
                 field,
-                activeConflict.localSnapshot?.[field],
+                activeConflict.autoMergedSnapshot?.[field] ??
+                  activeConflict.localSnapshot?.[field],
                 formatCtx
               );
               const isAmount = field === 'amount';

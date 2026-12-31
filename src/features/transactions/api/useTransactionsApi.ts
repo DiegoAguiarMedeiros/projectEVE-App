@@ -258,13 +258,14 @@ export function useUpdateStatusTransactions() {
   return useMutation({
     mutationFn: async (payload: TransactionsUpdateStatus) => {
       const prev = findTransactionInCache(queryClient, payload.id);
+      const { entries: _ignoredEntries, ...prevWithoutEntries } = (prev || {}) as Record<string, any>;
       return runOfflineFirstMutation({
         queryClient,
         entityType: 'transactions',
         entityId: payload.id,
         action: 'PATCH_STATUS',
         payload: {
-          ...(prev || {}),
+          ...prevWithoutEntries,
           ...payload,
         },
         onlineFn: () => apiService.updateStatusTransactions(payload),

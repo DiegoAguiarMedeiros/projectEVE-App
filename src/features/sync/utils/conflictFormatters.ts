@@ -200,6 +200,7 @@ export function getConflictRecordTitle(
   t: TFunction
 ): string {
   const snap =
+    conflict.autoMergedSnapshot ||
     conflict.localSnapshot ||
     conflict.remoteSnapshot ||
     conflict.baseSnapshot;
@@ -278,6 +279,7 @@ export function extractRecordSummaryChips(
   ctx: ConflictFormatContext
 ): ConflictRecordChip[] {
   const snap =
+    conflict.autoMergedSnapshot ||
     conflict.localSnapshot ||
     conflict.remoteSnapshot ||
     conflict.baseSnapshot;
@@ -413,6 +415,7 @@ export function extractBudgetReallocationContext(
     ...(conflict.baseSnapshot || {}),
     ...(conflict.remoteSnapshot || {}),
     ...(conflict.localSnapshot || {}),
+    ...(conflict.autoMergedSnapshot || {}),
   };
 
   if (!merged.envelopeId) {
@@ -443,8 +446,9 @@ export function extractBudgetReallocationContext(
   }
 
   const round2 = (n: number) => Math.round(n * 100) / 100;
-  const localAmount = Number(
-    conflict.localSnapshot?.amount ??
+  const nextAmount = Number(
+    conflict.autoMergedSnapshot?.amount ??
+      conflict.localSnapshot?.amount ??
       conflict.remoteSnapshot?.amount ??
       conflict.baseSnapshot?.amount ??
       0
@@ -452,17 +456,20 @@ export function extractBudgetReallocationContext(
   const prevSnap = conflict.remoteSnapshot || conflict.baseSnapshot;
   const prevAmount = Number(prevSnap?.amount ?? 0);
   const prevCompleted = prevSnap?.status === 'transaction.status.completed';
-  const nextStatus = conflict.localSnapshot?.status ?? prevSnap?.status;
+  const nextStatus =
+    conflict.autoMergedSnapshot?.status ??
+    conflict.localSnapshot?.status ??
+    prevSnap?.status;
   const nextCompleted = nextStatus === 'transaction.status.completed';
 
   let requiredDelta: number;
   if (conflict.action === 'CREATE') {
-    requiredDelta = Math.max(0, round2(localAmount));
+    requiredDelta = Math.max(0, round2(nextAmount));
   } else {
     const oldCompleted = prevCompleted ? prevAmount : 0;
-    const newCompleted = nextCompleted ? localAmount : 0;
+    const newCompleted = nextCompleted ? nextAmount : 0;
     const delta = round2(newCompleted - oldCompleted);
-    requiredDelta = delta > 0 ? delta : Math.max(0, round2(localAmount));
+    requiredDelta = delta > 0 ? delta : Math.max(0, round2(nextAmount));
   }
 
   return {

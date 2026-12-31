@@ -513,6 +513,41 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
         errorCode: 'errors.other',
       })
     ).toBeNull();
+
+    const mergedConflict: any = {
+      ...baseConflict,
+      remoteSnapshot: {
+        ...baseConflict.baseSnapshot,
+        amount: 800,
+        status: 'transaction.status.pending',
+      },
+      localSnapshot: {
+        ...baseConflict.baseSnapshot,
+        amount: 100,
+        status: 'transaction.status.completed',
+      },
+      autoMergedSnapshot: {
+        ...baseConflict.baseSnapshot,
+        amount: 800,
+        status: 'transaction.status.completed',
+      },
+    };
+
+    expect(extractBudgetReallocationContext(mergedConflict)).toEqual({
+      targetEnvelopeId: 'env-housing',
+      year: 2026,
+      month: 12,
+      requiredDelta: 800,
+    });
+
+    const mergedChips = extractRecordSummaryChips(mergedConflict, {
+      t: ((k: string, fb?: string) => (typeof fb === 'string' ? fb : k)) as any,
+      envelopesMap: {
+        'env-housing': { id: 'env-housing', name: 'housing', color: '#7C3AED' },
+      },
+      cardsMap: {},
+    });
+    expect(mergedChips.find((c) => c.key === 'amount')?.label).toContain('800');
   });
 
   it('reallocates balance and resolves exceeds_budget conflict in one flow', async () => {
