@@ -25,6 +25,7 @@ export interface ConflictRecordChip {
     | 'type'
     | 'type_debit'
     | 'type_credit';
+  paymentMethodKey?: string;
 }
 
 export interface EnvelopeLookupItem {
@@ -338,8 +339,17 @@ export function extractRecordSummaryChips(
   }
 
   if (snap.paymentMethod) {
+    const raw = String(snap.paymentMethod);
+    const paymentMethodKey = raw.startsWith('envelope.transaction.payment_method.')
+      ? raw
+      : `envelope.transaction.payment_method.${raw}`;
     const val = formatConflictFieldValue('paymentMethod', snap.paymentMethod, ctx);
-    chips.push({ key: 'paymentMethod', label: val.text, icon: 'payment' });
+    chips.push({
+      key: 'paymentMethod',
+      label: val.text,
+      icon: 'payment',
+      paymentMethodKey,
+    });
   }
 
   if (snap.creditCardId && ctx.cardsMap?.[String(snap.creditCardId)]) {

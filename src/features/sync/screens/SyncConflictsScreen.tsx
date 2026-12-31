@@ -33,6 +33,17 @@ import {
   getConflictRecordTitle,
 } from '../utils/conflictFormatters';
 
+const PAYMENT_METHOD_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
+  'envelope.transaction.payment_method.CreditCard': 'credit-card',
+  'envelope.transaction.payment_method.DebitCard': 'credit-card',
+  'envelope.transaction.payment_method.Cash': 'payments',
+  'envelope.transaction.payment_method.BankTransfer': 'swap-horiz',
+  'envelope.transaction.payment_method.DirectDebit': 'account-balance',
+  'envelope.transaction.payment_method.Pix': 'pix',
+  'envelope.transaction.payment_method.Ticket': 'receipt-long',
+  'envelope.transaction.payment_method.Reallocation': 'swap-vert',
+};
+
 export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
   navigation,
 }) => {
@@ -238,19 +249,34 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
 
   const renderChipIcon = (chip: ConflictRecordChip, tintColor?: string) => {
     if (chip.colorDot) {
+      if (isValidHexColor(chip.colorDot)) {
+        return (
+          <View
+            style={[
+              styles.chipDotHalo,
+              { backgroundColor: hexWithAlpha(chip.colorDot, 0.24) },
+            ]}
+          >
+            <View
+              style={[styles.chipDot, { backgroundColor: chip.colorDot }]}
+            />
+          </View>
+        );
+      }
       return (
         <View
           style={[styles.chipDot, { backgroundColor: chip.colorDot }]}
         />
       );
     }
-    const iconName =
+    const iconName: keyof typeof MaterialIcons.glyphMap | null =
       chip.icon === 'date'
         ? 'calendar-today'
         : chip.icon === 'card'
         ? 'credit-card'
         : chip.icon === 'payment'
-        ? 'payments'
+        ? (chip.paymentMethodKey && PAYMENT_METHOD_ICONS[chip.paymentMethodKey]) ||
+          'payments'
         : chip.icon === 'type_debit'
         ? 'arrow-downward'
         : chip.icon === 'type_credit'
@@ -552,6 +578,10 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
                         {
                           color: textColor,
                           fontWeight: isAmount ? '800' : toneStyle ? '700' : '600',
+                          fontVariant:
+                            isAmount || chip.icon === 'date'
+                              ? ['tabular-nums']
+                              : undefined,
                         },
                       ]}
                     >
@@ -1291,6 +1321,13 @@ const styles = StyleSheet.create({
   summaryChipText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  chipDotHalo: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipDot: {
     width: 8,

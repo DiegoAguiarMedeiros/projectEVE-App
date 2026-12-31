@@ -322,7 +322,10 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
     );
 
     expect(debitChips.find((c) => c.key === 'envelopeId')?.label).toBe('Habitação');
-    expect(debitChips.find((c) => c.key === 'paymentMethod')?.label).toBe('Pix');
+    expect(debitChips.find((c) => c.key === 'paymentMethod')).toMatchObject({
+      label: 'Pix',
+      paymentMethodKey: 'envelope.transaction.payment_method.Pix',
+    });
     expect(debitChips.find((c) => c.key === 'type')).toMatchObject({
       label: 'Saída',
       tone: 'error',
