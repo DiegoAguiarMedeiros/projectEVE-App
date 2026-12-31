@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
 import { useToast } from 'src/components/Toast';
+import { hexWithAlpha } from 'src/utils/format';
 import { useListEnvelopes } from 'src/features/envelopes/api/useEnvelopesApi';
 import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
 import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
@@ -232,7 +233,10 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
     );
   };
 
-  const renderChipIcon = (chip: ConflictRecordChip) => {
+  const isValidHexColor = (color?: string): color is string =>
+    Boolean(color && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color));
+
+  const renderChipIcon = (chip: ConflictRecordChip, tintColor?: string) => {
     if (chip.colorDot) {
       return (
         <View
@@ -247,6 +251,10 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
         ? 'credit-card'
         : chip.icon === 'payment'
         ? 'payments'
+        : chip.icon === 'type_debit'
+        ? 'arrow-downward'
+        : chip.icon === 'type_credit'
+        ? 'arrow-upward'
         : chip.icon === 'type'
         ? 'swap-vert'
         : null;
@@ -254,8 +262,8 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
     return (
       <MaterialIcons
         name={iconName}
-        size={13}
-        color={colors.text.secondary}
+        size={14}
+        color={tintColor || colors.text.secondary}
       />
     );
   };
@@ -495,30 +503,55 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
           {summaryChips.length > 0 && (
             <View style={styles.summaryChipsWrap}>
               {summaryChips.map((chip) => {
-                const toneStyle = chip.tone ? getToneColors(chip.tone) : null;
+                const isAmount = chip.icon === 'amount';
+                const hasColorDot = isValidHexColor(chip.colorDot);
+                const toneStyle =
+                  !hasColorDot && chip.tone && chip.tone !== 'default'
+                    ? getToneColors(chip.tone)
+                    : null;
+
+                const backgroundColor = hasColorDot
+                  ? hexWithAlpha(chip.colorDot!, 0.14)
+                  : toneStyle
+                  ? toneStyle.bg
+                  : isAmount
+                  ? isDark
+                    ? 'rgba(255, 255, 255, 0.08)'
+                    : 'rgba(15, 23, 42, 0.07)'
+                  : isDark
+                  ? 'rgba(145, 158, 171, 0.14)'
+                  : '#F4F6F8';
+
+                const borderColor = hasColorDot
+                  ? hexWithAlpha(chip.colorDot!, 0.36)
+                  : toneStyle
+                  ? toneStyle.border
+                  : isAmount
+                  ? isDark
+                    ? 'rgba(255, 255, 255, 0.18)'
+                    : 'rgba(15, 23, 42, 0.16)'
+                  : colors.border;
+
+                const textColor = toneStyle ? toneStyle.text : colors.text.primary;
+
                 return (
                   <View
                     key={chip.key}
                     style={[
                       styles.summaryChip,
                       {
-                        backgroundColor: toneStyle
-                          ? toneStyle.bg
-                          : isDark
-                          ? 'rgba(145, 158, 171, 0.14)'
-                          : '#F4F6F8',
-                        borderColor: toneStyle ? toneStyle.border : colors.border,
+                        backgroundColor,
+                        borderColor,
                       },
                     ]}
                   >
-                    {renderChipIcon(chip)}
+                    {renderChipIcon(chip, toneStyle ? toneStyle.text : undefined)}
                     <Text
                       style={[
                         styles.summaryChipText,
                         {
-                          color: toneStyle
-                            ? toneStyle.text
-                            : colors.text.primary,
+                          color: textColor,
+                          fontWeight: isAmount ? '800' : toneStyle ? '700' : '600',
                         },
                       ]}
                     >
@@ -1243,15 +1276,15 @@ const styles = StyleSheet.create({
   summaryChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
     marginTop: 6,
   },
   summaryChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
   },

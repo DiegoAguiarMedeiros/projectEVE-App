@@ -182,10 +182,13 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
       'transaction.status.completed': 'Pago',
       'transaction.status.pending': 'Pendente',
       'envelope.transaction.payment_method.CreditCard': 'Cartão de Crédito',
+      'envelope.transaction.payment_method.Pix': 'Pix',
+      housing: 'Habitação',
       'sync.values.yes': 'Sim',
       'sync.values.no': 'Não',
       'sync.values.none': 'Nenhum',
       'sync.values.type_debit': 'Saída',
+      'sync.values.type_credit': 'Entrada',
     };
     const mockT = ((key: string, fallback?: string) =>
       dict[key] ?? (typeof fallback === 'string' ? fallback : key)) as any;
@@ -194,6 +197,7 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
       t: mockT,
       envelopesMap: {
         'env-1': { id: 'env-1', name: 'Mercado', color: '#22C55E' },
+        'env-2': { id: 'env-2', name: 'housing', color: '#7C3AED' },
       },
       cardsMap: {
         'card-1': { id: 'card-1', name: 'Nubank', flag: 'Mastercard' },
@@ -212,6 +216,22 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
 
     const envRes = formatConflictFieldValue('envelopeId', 'env-1', ctx);
     expect(envRes).toEqual({ text: 'Mercado', colorDot: '#22C55E' });
+
+    const defaultEnvRes = formatConflictFieldValue('envelopeId', 'env-2', ctx);
+    expect(defaultEnvRes).toEqual({ text: 'Habitação', colorDot: '#7C3AED' });
+
+    const fullPaymentRes = formatConflictFieldValue(
+      'paymentMethod',
+      'envelope.transaction.payment_method.Pix',
+      ctx
+    );
+    expect(fullPaymentRes).toEqual({ text: 'Pix' });
+
+    const debitTypeRes = formatConflictFieldValue('type', 'Debit', ctx);
+    expect(debitTypeRes).toEqual({ text: 'Saída', tone: 'error' });
+
+    const creditTypeRes = formatConflictFieldValue('type', 'Credit', ctx);
+    expect(creditTypeRes).toEqual({ text: 'Entrada', tone: 'success' });
 
     const cardRes = formatConflictFieldValue('creditCardId', 'card-1', ctx);
     expect(cardRes).toEqual({ text: 'Nubank (Mastercard)' });
@@ -263,6 +283,82 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
     );
     // Status chip is omitted from summary when already shown in the diff list
     expect(chips.some((c) => c.key === 'status')).toBe(false);
+
+    const debitChips = extractRecordSummaryChips(
+      {
+        id: 'c-2',
+        userId: 'u-1',
+        opId: 'op-2',
+        entityType: 'transactions',
+        entityId: 'tx-2',
+        action: 'PATCH_STATUS',
+        conflictKind: 'MODIFY_DELETE',
+        baseVersion: 1,
+        remoteVersion: 2,
+        baseSnapshot: {
+          description: 'teste',
+          amount: 100,
+          type: 'Debit',
+          envelopeId: 'env-2',
+          paymentMethod: 'envelope.transaction.payment_method.Pix',
+        },
+        localSnapshot: {
+          description: 'teste',
+          amount: 100,
+          type: 'Debit',
+          envelopeId: 'env-2',
+          paymentMethod: 'envelope.transaction.payment_method.Pix',
+        },
+        remoteSnapshot: null,
+        autoMergedSnapshot: null,
+        conflictingFields: ['status'],
+        errorCode: null,
+        status: 'OPEN',
+        resolution: null,
+        resolvedAt: null,
+        createdAt: new Date().toISOString(),
+      },
+      ctx
+    );
+
+    expect(debitChips.find((c) => c.key === 'envelopeId')?.label).toBe('Habitação');
+    expect(debitChips.find((c) => c.key === 'paymentMethod')?.label).toBe('Pix');
+    expect(debitChips.find((c) => c.key === 'type')).toMatchObject({
+      label: 'Saída',
+      tone: 'error',
+      icon: 'type_debit',
+    });
+
+    const creditChips = extractRecordSummaryChips(
+      {
+        id: 'c-3',
+        userId: 'u-1',
+        opId: 'op-3',
+        entityType: 'transactions',
+        entityId: 'tx-3',
+        action: 'PATCH_STATUS',
+        conflictKind: 'MODIFY_DELETE',
+        baseVersion: 1,
+        remoteVersion: 2,
+        baseSnapshot: { description: 'salário', amount: 500, type: 'Credit' },
+        localSnapshot: { description: 'salário', amount: 500, type: 'Credit' },
+        remoteSnapshot: null,
+        autoMergedSnapshot: null,
+        conflictingFields: ['status'],
+        errorCode: null,
+        status: 'OPEN',
+        resolution: null,
+        resolvedAt: null,
+        createdAt: new Date().toISOString(),
+      },
+      ctx
+    );
+
+    expect(creditChips.find((c) => c.key === 'type')).toMatchObject({
+      label: 'Entrada',
+      tone: 'success',
+      icon: 'type_credit',
+    });
   });
 
   it('renders tailored MODIFY_DELETE UI without raw markers or merge button', () => {
