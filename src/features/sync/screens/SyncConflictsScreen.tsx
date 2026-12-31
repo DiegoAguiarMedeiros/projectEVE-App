@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -14,9 +14,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from 'src/theme';
+import * as apiService from 'src/api/services';
 import { useToast } from 'src/components/Toast';
-import { hexWithAlpha } from 'src/utils/format';
-import { useListEnvelopes } from 'src/features/envelopes/api/useEnvelopesApi';
+import { CurrencyInput } from 'src/shared/ui';
+import { fCurrency, hexWithAlpha } from 'src/utils/format';
+import {
+  useListEnvelopes,
+  useListEnvelopesWithAmount,
+} from 'src/features/envelopes/api/useEnvelopesApi';
 import { useListCreditCards } from 'src/features/settings/api/useSettingsApi';
 import { useOfflineSyncStore } from 'src/offline/store/useOfflineSyncStore';
 import { ConflictResolution, SyncConflictDTO } from 'src/offline/types';
@@ -26,6 +31,7 @@ import {
   ConflictValueTone,
   CreditCardLookupItem,
   EnvelopeLookupItem,
+  extractBudgetReallocationContext,
   extractRecordSummaryChips,
   formatConflictFieldValue,
   FormattedConflictValue,
@@ -94,6 +100,11 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
     Record<string, 'local' | 'remote'>
   >({});
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [fromEnvelopeId, setFromEnvelopeId] = useState('');
+  const [reallocAmount, setReallocAmount] = useState('');
+  const [reallocError, setReallocError] = useState<string | null>(null);
+  const [reallocating, setReallocating] = useState(false);
+  const autoFilledKeyRef = useRef<string>('');
 
   const activeConflict = useMemo(() => {
     if (conflicts.length === 0) return null;
@@ -101,6 +112,99 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
       conflicts[Math.min(activeIndex, conflicts.length - 1)] || conflicts[0]
     );
   }, [conflicts, activeIndex]);
+
+  const budgetReallocCtx = useMemo(
+    () =>
+      activeConflict ? extractBudgetReallocationContext(activeConflict) : null,
+    [activeConflict]
+  );
+
+  const nowDate = new Date();
+  const { data: monthlyEnvelopesData } = useListEnvelopesWithAmount(
+    budgetReallocCtx?.year ?? nowDate.getFullYear(),
+    budgetReallocCtx?.month ?? nowDate.getMonth() + 1,
+    Boolean(budgetReallocCtx)
+  );
+
+  const monthlyEnvelopes = useMemo(() => {
+    const monthlyList = Array.isArray(monthlyEnvelopesData)
+      ? monthlyEnvelopesData
+      : [];
+    const monthlyById = new Map(monthlyList.map((e) => [e.id, e]));
+    const base =
+      Array.isArray(envelopesData) && envelopesData.length > 0
+        ? envelopesData
+        : monthlyList;
+    return base.map((env) => {
+      const monthly = monthlyById.get(env.id);
+      return {
+        id: env.id,
+        name: env.name,
+        color: env.color,
+        amount:
+          Math.round(Number(monthly?.amount ?? env.amount ?? 0) * 100) / 100,
+      };
+    });
+  }, [envelopesData, monthlyEnvelopesData]);
+
+  const targetEnvelope = useMemo(
+    () =>
+      budgetReallocCtx
+        ? monthlyEnvelopes.find((e) => e.id === budgetReallocCtx.targetEnvelopeId)
+        : undefined,
+    [budgetReallocCtx, monthlyEnvelopes]
+  );
+
+  const currentAvailable = targetEnvelope?.amount ?? 0;
+
+  const activeFields = useMemo(
+    () => (activeConflict ? getConflictDisplayFields(activeConflict) : []),
+    [activeConflict]
+  );
+
+  const effectiveRequired = useMemo(() => {
+    if (!budgetReallocCtx || !activeConflict) return 0;
+    const rawCustom = customValues.amount;
+    if (
+      activeFields.includes('amount') &&
+      rawCustom !== undefined &&
+      rawCustom !== '' &&
+      !Number.isNaN(Number(rawCustom))
+    ) {
+      const customAmt = Number(rawCustom);
+      const prevSnap =
+        activeConflict.remoteSnapshot || activeConflict.baseSnapshot;
+      const prevAmt = Number(prevSnap?.amount ?? 0);
+      const prevCompleted = prevSnap?.status === 'transaction.status.completed';
+      const nextStatus =
+        activeConflict.localSnapshot?.status ?? prevSnap?.status;
+      const nextCompleted = nextStatus === 'transaction.status.completed';
+      if (activeConflict.action === 'CREATE') {
+        return Math.max(0, Math.round(customAmt * 100) / 100);
+      }
+      const oldComp = prevCompleted ? prevAmt : 0;
+      const newComp = nextCompleted ? customAmt : 0;
+      const delta = Math.round((newComp - oldComp) * 100) / 100;
+      return delta > 0 ? delta : Math.max(0, Math.round(customAmt * 100) / 100);
+    }
+    return budgetReallocCtx.requiredDelta;
+  }, [budgetReallocCtx, activeConflict, activeFields, customValues.amount]);
+
+  const missingAmount = useMemo(
+    () =>
+      Math.max(0, Math.round((effectiveRequired - currentAvailable) * 100) / 100),
+    [effectiveRequired, currentAvailable]
+  );
+
+  const sourceEnvelopes = useMemo(() => {
+    if (!budgetReallocCtx) return [];
+    return monthlyEnvelopes
+      .filter(
+        (e) =>
+          e.id !== budgetReallocCtx.targetEnvelopeId && Number(e.amount ?? 0) > 0
+      )
+      .sort((a, b) => Number(b.amount ?? 0) - Number(a.amount ?? 0));
+  }, [budgetReallocCtx, monthlyEnvelopes]);
 
   useEffect(() => {
     if (!activeConflict) return;
@@ -114,32 +218,63 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
     }
     setFieldChoices(initChoices);
     setCustomValues(initCustom);
+    setReallocError(null);
+    setFromEnvelopeId('');
+    setReallocAmount('');
+    autoFilledKeyRef.current = '';
   }, [activeConflict]);
 
+  useEffect(() => {
+    if (!activeConflict || !budgetReallocCtx || sourceEnvelopes.length === 0) {
+      return;
+    }
+    const validCurrent = sourceEnvelopes.find((e) => e.id === fromEnvelopeId);
+    const selectedSource =
+      validCurrent ??
+      sourceEnvelopes.find((e) => Number(e.amount ?? 0) >= missingAmount) ??
+      sourceEnvelopes[0];
+
+    if (!validCurrent && selectedSource) {
+      setFromEnvelopeId(selectedSource.id);
+    }
+
+    const fillKey = `${activeConflict.id}:${selectedSource?.id ?? ''}:${missingAmount}`;
+    if (selectedSource && autoFilledKeyRef.current !== fillKey && missingAmount > 0) {
+      const suggested = Math.min(missingAmount, Number(selectedSource.amount ?? 0));
+      setReallocAmount(suggested > 0 ? suggested.toFixed(2) : '');
+      setReallocError(null);
+      autoFilledKeyRef.current = fillKey;
+    }
+  }, [activeConflict, budgetReallocCtx, sourceEnvelopes, fromEnvelopeId, missingAmount]);
+
+  const buildCustomPayload = (): Record<string, any> | undefined => {
+    if (!activeConflict) return undefined;
+    const customPayload: Record<string, any> = {
+      ...(activeConflict.remoteSnapshot || {}),
+      ...(activeConflict.autoMergedSnapshot || {}),
+    };
+    for (const f of getConflictDisplayFields(activeConflict)) {
+      if (
+        f === 'amount' &&
+        customValues[f] !== undefined &&
+        customValues[f] !== ''
+      ) {
+        customPayload[f] = Number(customValues[f]);
+      } else if (fieldChoices[f] === 'remote') {
+        customPayload[f] = activeConflict.remoteSnapshot?.[f];
+      } else {
+        customPayload[f] = activeConflict.localSnapshot?.[f];
+      }
+    }
+    return customPayload;
+  };
+
   const handleResolve = async (resolution: ConflictResolution) => {
-    if (!activeConflict || submitting) return;
+    if (!activeConflict || submitting || reallocating) return;
     setSubmitting(true);
     try {
-      let customPayload: Record<string, any> | undefined;
-      if (resolution === 'CUSTOM_MERGE') {
-        customPayload = {
-          ...(activeConflict.remoteSnapshot || {}),
-          ...(activeConflict.autoMergedSnapshot || {}),
-        };
-        for (const f of getConflictDisplayFields(activeConflict)) {
-          if (
-            f === 'amount' &&
-            customValues[f] !== undefined &&
-            customValues[f] !== ''
-          ) {
-            customPayload[f] = Number(customValues[f]);
-          } else if (fieldChoices[f] === 'remote') {
-            customPayload[f] = activeConflict.remoteSnapshot?.[f];
-          } else {
-            customPayload[f] = activeConflict.localSnapshot?.[f];
-          }
-        }
-      }
+      const customPayload =
+        resolution === 'CUSTOM_MERGE' ? buildCustomPayload() : undefined;
 
       await syncService.resolveConflict(activeConflict.id, {
         resolution,
@@ -159,6 +294,86 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
       showToast(t(msg), 'error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleReallocate = async (applyAfter: boolean) => {
+    if (!activeConflict || !budgetReallocCtx || submitting || reallocating) {
+      return;
+    }
+    const selectedSource = sourceEnvelopes.find((e) => e.id === fromEnvelopeId);
+    if (!selectedSource) {
+      setReallocError(t('envelope.validation.select_target'));
+      return;
+    }
+    const numAmount = Number(reallocAmount);
+    if (!reallocAmount || Number.isNaN(numAmount) || numAmount <= 0) {
+      setReallocError(t('envelope.validation.amount_positive'));
+      return;
+    }
+    if (numAmount > Number(selectedSource.amount ?? 0)) {
+      setReallocError(t('envelope.validation.insufficient_funds'));
+      return;
+    }
+
+    setReallocError(null);
+    setReallocating(true);
+    try {
+      await apiService.transferEnvelopeBalance({
+        fromEnvelopeId: selectedSource.id,
+        toEnvelopeId: budgetReallocCtx.targetEnvelopeId,
+        amount: numAmount,
+        year: budgetReallocCtx.year,
+        month: budgetReallocCtx.month,
+      });
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+        queryClient.refetchQueries({
+          queryKey: [
+            'envelopes',
+            'with-amount',
+            budgetReallocCtx.year,
+            budgetReallocCtx.month,
+          ],
+        }),
+      ]);
+
+      if (applyAfter) {
+        const customPayload = buildCustomPayload();
+        await syncService.resolveConflict(activeConflict.id, {
+          resolution: 'CUSTOM_MERGE',
+          customPayload,
+        });
+        removeConflict(activeConflict.id);
+        setActiveIndex(0);
+        queryClient.invalidateQueries();
+        showToast(t('sync.reallocation.success_and_applied'), 'success');
+        if (useOfflineSyncStore.getState().openConflicts.length === 0) {
+          navigation?.goBack?.();
+        }
+      } else {
+        const remainingAfter = Math.max(
+          0,
+          Math.round((missingAmount - numAmount) * 100) / 100
+        );
+        autoFilledKeyRef.current = '';
+        setReallocAmount('');
+        showToast(
+          remainingAfter > 0
+            ? t('sync.reallocation.success_partial', {
+                amount: fCurrency(remainingAfter),
+              })
+            : t('sync.reallocation.success_only'),
+          'success'
+        );
+      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || 'notifications.envelopes.error_transfer';
+      showToast(t(msg), 'error');
+    } finally {
+      setReallocating(false);
     }
   };
 
@@ -761,6 +976,426 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
 
         {activeConflict.conflictKind === 'DOMAIN_RULE' && (
           <View style={styles.statusCardsStack}>
+            {budgetReallocCtx && (() => {
+              const targetEnvelopeName = targetEnvelope
+                ? t(targetEnvelope.name, targetEnvelope.name)
+                : t('sync.entities.envelopes');
+              const periodLabel = `${String(budgetReallocCtx.month).padStart(2, '0')}/${budgetReallocCtx.year}`;
+              const selectedSource = sourceEnvelopes.find(
+                (e) => e.id === fromEnvelopeId
+              );
+              const selectedSourceAvailable = Number(selectedSource?.amount ?? 0);
+              const parsedTransfer = Number(reallocAmount || 0);
+              const isTransferValid =
+                Boolean(selectedSource) &&
+                !Number.isNaN(parsedTransfer) &&
+                parsedTransfer > 0 &&
+                parsedTransfer <= selectedSourceAvailable;
+              const coversDeficit =
+                isTransferValid && parsedTransfer >= missingAmount;
+              const primaryTone = missingAmount <= 0 ? 'success' : 'warning';
+              const statusColors = getToneColors(primaryTone);
+
+              return (
+                <View
+                  testID="budget-reallocation-card"
+                  style={[
+                    styles.reallocCard,
+                    {
+                      backgroundColor:
+                        missingAmount <= 0
+                          ? isDark
+                            ? 'rgba(34, 197, 94, 0.10)'
+                            : '#F0FDF4'
+                          : isDark
+                          ? 'rgba(24, 119, 242, 0.08)'
+                          : '#F0F7FF',
+                      borderColor:
+                        missingAmount <= 0
+                          ? isDark
+                            ? 'rgba(34, 197, 94, 0.45)'
+                            : '#86EFAC'
+                          : isDark
+                          ? 'rgba(24, 119, 242, 0.4)'
+                          : '#93C5FD',
+                    },
+                  ]}
+                >
+                  <View style={styles.reallocHeader}>
+                    <View
+                      style={[
+                        styles.reallocIconBox,
+                        {
+                          backgroundColor:
+                            missingAmount <= 0
+                              ? isDark
+                                ? 'rgba(34, 197, 94, 0.2)'
+                                : '#DCFCE7'
+                              : isDark
+                              ? 'rgba(24, 119, 242, 0.2)'
+                              : '#DBEAFE',
+                        },
+                      ]}
+                    >
+                      <MaterialIcons
+                        name={missingAmount <= 0 ? 'check-circle-outline' : 'swap-horiz'}
+                        size={18}
+                        color={
+                          missingAmount <= 0
+                            ? isDark
+                              ? '#86EFAC'
+                              : '#166534'
+                            : colors.primary.main
+                        }
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.reallocTitle,
+                          { color: colors.text.primary },
+                        ]}
+                      >
+                        {t('sync.reallocation.title', {
+                          envelope: targetEnvelopeName,
+                        })}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.reallocSubtitle,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        {t('sync.reallocation.subtitle')}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.beforePill,
+                        { borderColor: colors.border },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.beforePillText,
+                          {
+                            color: colors.text.secondary,
+                            fontVariant: ['tabular-nums'],
+                          },
+                        ]}
+                      >
+                        {periodLabel}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.reallocMetricsRow}>
+                    <View
+                      style={[
+                        styles.reallocMetricBox,
+                        {
+                          backgroundColor: colors.background.paper,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.reallocMetricLabel,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        {t('sync.reallocation.available')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.reallocMetricValue,
+                          { color: colors.text.primary },
+                        ]}
+                      >
+                        {fCurrency(currentAvailable)}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.reallocMetricBox,
+                        {
+                          backgroundColor: colors.background.paper,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.reallocMetricLabel,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        {t('sync.reallocation.required')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.reallocMetricValue,
+                          { color: colors.text.primary },
+                        ]}
+                      >
+                        {fCurrency(effectiveRequired)}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.reallocStatusPill,
+                        {
+                          backgroundColor: statusColors.bg,
+                          borderColor: statusColors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.reallocStatusText,
+                          { color: statusColors.text },
+                        ]}
+                      >
+                        {missingAmount <= 0
+                          ? t('sync.reallocation.sufficient')
+                          : t('sync.reallocation.missing', {
+                              amount: fCurrency(missingAmount),
+                            })}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {missingAmount <= 0 ? (
+                    <Text
+                      style={[
+                        styles.reallocHint,
+                        { color: statusColors.text },
+                      ]}
+                    >
+                      {t('sync.reallocation.sufficient_hint', {
+                        envelope: targetEnvelopeName,
+                      })}
+                    </Text>
+                  ) : sourceEnvelopes.length === 0 ? (
+                    <Text
+                      style={[
+                        styles.reallocHint,
+                        { color: colors.text.secondary },
+                      ]}
+                    >
+                      {t('sync.reallocation.no_source_available', {
+                        period: periodLabel,
+                      })}
+                    </Text>
+                  ) : (
+                    <View style={styles.reallocForm}>
+                      <Text
+                        style={[
+                          styles.customLabel,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        {t('sync.reallocation.source_label')}
+                      </Text>
+                      <View style={styles.reallocSourceList}>
+                        {sourceEnvelopes.map((env) => {
+                          const selected = env.id === fromEnvelopeId;
+                          const dotColor = isValidHexColor(env.color)
+                            ? env.color
+                            : colors.primary.main;
+                          return (
+                            <TouchableOpacity
+                              key={env.id}
+                              testID={`realloc-source-${env.id}`}
+                              disabled={reallocating || submitting}
+                              onPress={() => {
+                                setFromEnvelopeId(env.id);
+                                const suggested = Math.min(
+                                  missingAmount,
+                                  Number(env.amount ?? 0)
+                                );
+                                setReallocAmount(
+                                  suggested > 0 ? suggested.toFixed(2) : ''
+                                );
+                                autoFilledKeyRef.current = `${activeConflict.id}:${env.id}:${missingAmount}`;
+                                setReallocError(null);
+                              }}
+                              style={[
+                                styles.reallocSourceItem,
+                                {
+                                  backgroundColor: selected
+                                    ? isDark
+                                      ? 'rgba(24, 119, 242, 0.18)'
+                                      : '#EFF6FF'
+                                    : colors.background.paper,
+                                  borderColor: selected
+                                    ? colors.primary.main
+                                    : colors.border,
+                                },
+                              ]}
+                            >
+                              <View style={styles.inlineValueRow}>
+                                <View
+                                  style={[
+                                    styles.chipDot,
+                                    { backgroundColor: dotColor },
+                                  ]}
+                                />
+                                <Text
+                                  style={[
+                                    styles.reallocSourceName,
+                                    { color: colors.text.primary },
+                                  ]}
+                                >
+                                  {t(env.name, env.name)}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  styles.reallocSourceAmount,
+                                  { color: colors.text.secondary },
+                                ]}
+                              >
+                                {fCurrency(Number(env.amount ?? 0))}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+
+                      <CurrencyInput
+                        label={t('sync.reallocation.amount_label')}
+                        value={reallocAmount}
+                        editable={!reallocating && !submitting}
+                        onChange={(raw) => {
+                          setReallocAmount(raw);
+                          setReallocError(null);
+                        }}
+                        error={Boolean(reallocError)}
+                        helperText={reallocError}
+                      />
+
+                      {selectedSource &&
+                        selectedSourceAvailable >= missingAmount &&
+                        Math.abs(parsedTransfer - missingAmount) > 0.009 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setReallocAmount(missingAmount.toFixed(2));
+                              setReallocError(null);
+                            }}
+                            style={[
+                              styles.quickSelectBtn,
+                              {
+                                alignSelf: 'flex-start',
+                                borderColor: colors.primary.main,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.quickSelectText,
+                                { color: colors.primary.main },
+                              ]}
+                            >
+                              {t('sync.reallocation.use_missing', {
+                                amount: fCurrency(missingAmount),
+                              })}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                      {reallocating ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.primary.main}
+                          style={{ marginVertical: 6 }}
+                        />
+                      ) : coversDeficit ? (
+                        <View style={styles.footerRow}>
+                          <TouchableOpacity
+                            testID="reallocate-only"
+                            disabled={!isTransferValid || submitting}
+                            style={[
+                              styles.actionBtn,
+                              styles.flexBtn,
+                              {
+                                borderColor: colors.primary.main,
+                                borderWidth: 1.5,
+                                opacity: isTransferValid ? 1 : 0.5,
+                              },
+                            ]}
+                            onPress={() => handleReallocate(false)}
+                          >
+                            <Text
+                              style={[
+                                styles.actionBtnText,
+                                { color: colors.primary.main },
+                              ]}
+                            >
+                              {t('sync.buttons.reallocate_only')}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            testID="reallocate-and-apply"
+                            disabled={!isTransferValid || submitting}
+                            style={[
+                              styles.actionBtn,
+                              styles.flexBtn,
+                              {
+                                backgroundColor: colors.success.main,
+                                opacity: isTransferValid ? 1 : 0.5,
+                              },
+                            ]}
+                            onPress={() => handleReallocate(true)}
+                          >
+                            <MaterialIcons
+                              name="swap-horiz"
+                              size={16}
+                              color="#FFFFFF"
+                            />
+                            <Text
+                              style={[styles.actionBtnText, { color: '#FFFFFF' }]}
+                            >
+                              {t('sync.buttons.reallocate_and_apply')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      ) : (
+                        <TouchableOpacity
+                          testID="reallocate-partial"
+                          disabled={!isTransferValid || submitting}
+                          style={[
+                            styles.actionBtn,
+                            {
+                              backgroundColor: colors.primary.main,
+                              opacity: isTransferValid ? 1 : 0.5,
+                            },
+                          ]}
+                          onPress={() => handleReallocate(false)}
+                        >
+                          <MaterialIcons
+                            name="swap-horiz"
+                            size={16}
+                            color="#FFFFFF"
+                          />
+                          <Text
+                            style={[styles.actionBtnText, { color: '#FFFFFF' }]}
+                          >
+                            {t('sync.buttons.reallocate_amount', {
+                              amount: fCurrency(
+                                isTransferValid ? parsedTransfer : 0
+                              ),
+                            })}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+                </View>
+              );
+            })()}
+
             {fields.map((field) => {
               const baseVal = formatConflictFieldValue(
                 field,
@@ -1164,6 +1799,7 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
           <View style={styles.footerRow}>
             <TouchableOpacity
               testID="resolve-keep-remote"
+              disabled={submitting || reallocating}
               style={[
                 styles.actionBtn,
                 styles.flexBtn,
@@ -1179,6 +1815,7 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
             </TouchableOpacity>
             <TouchableOpacity
               testID="resolve-custom-merge"
+              disabled={submitting || reallocating}
               style={[
                 styles.actionBtn,
                 styles.flexBtn,
@@ -1187,7 +1824,9 @@ export const SyncConflictsScreen: React.FC<{ navigation: any }> = ({
               onPress={() => handleResolve('CUSTOM_MERGE')}
             >
               <Text style={[styles.actionBtnText, { color: '#FFFFFF' }]}>
-                {t('sync.buttons.save_adjusted')}
+                {fields.includes('amount')
+                  ? t('sync.buttons.save_adjusted')
+                  : t('sync.buttons.apply_change')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1557,5 +2196,95 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     textAlign: 'center',
+  },
+  reallocCard: {
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 12,
+  },
+  reallocHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  reallocIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reallocTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  reallocSubtitle: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  reallocMetricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'stretch',
+  },
+  reallocMetricBox: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 2,
+  },
+  reallocMetricLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  reallocMetricValue: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  reallocStatusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
+  reallocStatusText: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  reallocHint: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  reallocForm: {
+    gap: 10,
+  },
+  reallocSourceList: {
+    gap: 6,
+  },
+  reallocSourceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  reallocSourceName: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  reallocSourceAmount: {
+    fontSize: 13,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
 });

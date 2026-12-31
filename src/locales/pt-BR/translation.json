@@ -1215,7 +1215,27 @@
       "use_all_server": "Usar tudo do Servidor",
       "confirm_selected": "Aplicar seleção",
       "discard_offline": "Descartar alteração",
-      "save_adjusted": "Salvar valor ajustado"
+      "save_adjusted": "Salvar valor ajustado",
+      "apply_change": "Aplicar alteração",
+      "reallocate_and_apply": "Realocar e aplicar",
+      "reallocate_only": "Apenas realocar",
+      "reallocate_amount": "Realocar {{amount}}"
+    },
+    "reallocation": {
+      "title": "Realocar saldo para {{envelope}}",
+      "subtitle": "Transfira saldo de outro envelope para cobrir esta transação.",
+      "available": "Disponível",
+      "required": "Necessário",
+      "missing": "Faltam {{amount}}",
+      "sufficient": "Saldo suficiente",
+      "sufficient_hint": "Saldo suficiente em {{envelope}}! Você já pode aplicar a alteração.",
+      "source_label": "Envelope de origem",
+      "amount_label": "Valor a realocar",
+      "use_missing": "Usar valor faltante ({{amount}})",
+      "no_source_available": "Nenhum outro envelope possui saldo disponível em {{period}}.",
+      "success_and_applied": "Saldo realocado e conflito resolvido!",
+      "success_partial": "Saldo realocado! Ainda faltam {{amount}}.",
+      "success_only": "Saldo realocado com sucesso!"
     }
   }
 }

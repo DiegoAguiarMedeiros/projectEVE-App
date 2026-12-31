@@ -7,10 +7,12 @@ import { OfflineSyncBanner } from '../components/OfflineSyncBanner';
 import { useOfflineSyncStore } from '../store/useOfflineSyncStore';
 import { SyncConflictsScreen } from 'src/features/sync/screens/SyncConflictsScreen';
 import {
+  extractBudgetReallocationContext,
   extractRecordSummaryChips,
   formatConflictFieldValue,
 } from 'src/features/sync/utils/conflictFormatters';
 import * as syncService from 'src/features/sync/api/syncService';
+import * as apiService from 'src/api/services';
 
 jest.mock('src/components/Toast', () => ({
   useToast: () => ({ showToast: jest.fn() }),
@@ -427,6 +429,180 @@ describe('UnsyncedBadge, OfflineSyncBanner & SyncConflictsScreen', () => {
     );
     expect(queryByText('<<<<<<<')).toBeNull();
     expect(queryByText('>>>>>>>')).toBeNull();
+    TestRenderer.act(() => unmount());
+  });
+
+  it('extracts budget reallocation context for exceeds_budget DOMAIN_RULE conflicts', () => {
+    const baseConflict: any = {
+      id: 'c-br',
+      userId: 'u-1',
+      opId: 'op-br',
+      entityType: 'transactions',
+      entityId: 'tx-br',
+      action: 'PATCH_STATUS',
+      conflictKind: 'DOMAIN_RULE',
+      baseVersion: 1,
+      remoteVersion: 1,
+      baseSnapshot: {
+        description: 'teste',
+        amount: 100,
+        status: 'transaction.status.overdue',
+        envelopeId: 'env-housing',
+        date: '2026-12-30',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      },
+      localSnapshot: {
+        description: 'teste',
+        amount: 100,
+        status: 'transaction.status.completed',
+        envelopeId: 'env-housing',
+        date: '2026-12-30',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      },
+      remoteSnapshot: null,
+      autoMergedSnapshot: null,
+      conflictingFields: ['status'],
+      errorCode: 'errors.transactions.exceeds_budget',
+      status: 'OPEN',
+      resolution: null,
+      resolvedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    expect(extractBudgetReallocationContext(baseConflict)).toEqual({
+      targetEnvelopeId: 'env-housing',
+      year: 2026,
+      month: 12,
+      requiredDelta: 100,
+    });
+
+    const updateConflict: any = {
+      ...baseConflict,
+      action: 'UPDATE',
+      remoteSnapshot: {
+        ...baseConflict.baseSnapshot,
+        amount: 60,
+        status: 'transaction.status.completed',
+      },
+      localSnapshot: {
+        ...baseConflict.localSnapshot,
+        amount: 100,
+        status: 'transaction.status.completed',
+      },
+    };
+
+    expect(extractBudgetReallocationContext(updateConflict)).toEqual({
+      targetEnvelopeId: 'env-housing',
+      year: 2026,
+      month: 12,
+      requiredDelta: 40,
+    });
+
+    expect(
+      extractBudgetReallocationContext({
+        ...baseConflict,
+        conflictKind: 'FIELD_COLLISION',
+      })
+    ).toBeNull();
+
+    expect(
+      extractBudgetReallocationContext({
+        ...baseConflict,
+        errorCode: 'errors.other',
+      })
+    ).toBeNull();
+  });
+
+  it('reallocates balance and resolves exceeds_budget conflict in one flow', async () => {
+    const transferSpy = jest
+      .spyOn(apiService, 'transferEnvelopeBalance')
+      .mockResolvedValue({} as any);
+    const resolveSpy = jest
+      .spyOn(syncService, 'resolveConflict')
+      .mockResolvedValue({ data: { conflict: {} as any } } as any);
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    qc.setQueryData(['envelopes'], [
+      { id: 'env-housing', name: 'housing', color: '#7C3AED', percentage: 30 },
+      { id: 'env-food', name: 'food', color: '#22C55E', percentage: 20 },
+    ]);
+    qc.setQueryData(['envelopes', 'with-amount', 2026, 12], [
+      { id: 'env-housing', name: 'housing', color: '#7C3AED', amount: 20 },
+      { id: 'env-food', name: 'food', color: '#22C55E', amount: 300 },
+    ]);
+    qc.setQueryData(['credit-cards'], { data: [] });
+
+    useOfflineSyncStore.setState({
+      openConflicts: [
+        {
+          id: 'conflict-br',
+          userId: 'user-1',
+          opId: 'op-br',
+          entityType: 'transactions',
+          entityId: 'tx-br',
+          action: 'PATCH_STATUS',
+          conflictKind: 'DOMAIN_RULE',
+          baseVersion: 1,
+          remoteVersion: 1,
+          baseSnapshot: {
+            description: 'teste',
+            amount: 100,
+            status: 'transaction.status.overdue',
+            envelopeId: 'env-housing',
+            date: '2026-12-30',
+            referenceYear: 2026,
+            referenceMonth: 12,
+          },
+          localSnapshot: {
+            description: 'teste',
+            amount: 100,
+            status: 'transaction.status.completed',
+            envelopeId: 'env-housing',
+            date: '2026-12-30',
+            referenceYear: 2026,
+            referenceMonth: 12,
+          },
+          remoteSnapshot: null,
+          autoMergedSnapshot: null,
+          conflictingFields: ['status'],
+          errorCode: 'errors.transactions.exceeds_budget',
+          status: 'OPEN',
+          resolution: null,
+          resolvedAt: null,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      entityStatusMap: { 'tx-br': 'conflict' },
+    });
+
+    const { getByTestId, unmount } = render(
+      <QueryClientProvider client={qc}>
+        <SyncConflictsScreen navigation={{ goBack: jest.fn() }} />
+      </QueryClientProvider>
+    );
+
+    expect(getByTestId('budget-reallocation-card')).toBeTruthy();
+
+    await TestRenderer.act(async () => {
+      await fireEvent.press(getByTestId('reallocate-and-apply'));
+    });
+
+    expect(transferSpy).toHaveBeenCalledWith({
+      fromEnvelopeId: 'env-food',
+      toEnvelopeId: 'env-housing',
+      amount: 80,
+      year: 2026,
+      month: 12,
+    });
+    expect(resolveSpy).toHaveBeenCalledWith('conflict-br', {
+      resolution: 'CUSTOM_MERGE',
+      customPayload: { status: 'transaction.status.completed' },
+    });
+    expect(useOfflineSyncStore.getState().openConflicts).toHaveLength(0);
     TestRenderer.act(() => unmount());
   });
 });

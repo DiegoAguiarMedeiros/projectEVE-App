@@ -1205,7 +1205,27 @@
       "use_all_server": "Usar todo del Servidor",
       "confirm_selected": "Aplicar selección",
       "discard_offline": "Descartar cambio",
-      "save_adjusted": "Guardar valor ajustado"
+      "save_adjusted": "Guardar valor ajustado",
+      "apply_change": "Aplicar cambio",
+      "reallocate_and_apply": "Reasignar y aplicar",
+      "reallocate_only": "Solo reasignar",
+      "reallocate_amount": "Reasignar {{amount}}"
+    },
+    "reallocation": {
+      "title": "Reasignar saldo a {{envelope}}",
+      "subtitle": "Transfiere saldo de otro sobre para cubrir esta transacción.",
+      "available": "Disponible",
+      "required": "Necesario",
+      "missing": "Faltan {{amount}}",
+      "sufficient": "Saldo suficiente",
+      "sufficient_hint": "¡Saldo suficiente en {{envelope}}! Ya puedes aplicar el cambio.",
+      "source_label": "Sobre de origen",
+      "amount_label": "Monto a reasignar",
+      "use_missing": "Usar monto faltante ({{amount}})",
+      "no_source_available": "Ningún otro sobre tiene saldo disponible en {{period}}.",
+      "success_and_applied": "¡Saldo reasignado y conflicto resuelto!",
+      "success_partial": "¡Saldo reasignado! Aún faltan {{amount}}.",
+      "success_only": "¡Saldo reasignado con éxito!"
     }
   }
 }

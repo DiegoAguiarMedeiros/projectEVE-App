@@ -389,3 +389,86 @@ export function extractRecordSummaryChips(
 
   return chips;
 }
+
+export interface BudgetReallocationContext {
+  targetEnvelopeId: string;
+  year: number;
+  month: number;
+  requiredDelta: number;
+}
+
+export function extractBudgetReallocationContext(
+  conflict: SyncConflictDTO,
+  fallbackYear?: number,
+  fallbackMonth?: number
+): BudgetReallocationContext | null {
+  if (
+    conflict.conflictKind !== 'DOMAIN_RULE' ||
+    conflict.errorCode !== 'errors.transactions.exceeds_budget'
+  ) {
+    return null;
+  }
+
+  const merged = {
+    ...(conflict.baseSnapshot || {}),
+    ...(conflict.remoteSnapshot || {}),
+    ...(conflict.localSnapshot || {}),
+  };
+
+  if (!merged.envelopeId) {
+    return null;
+  }
+
+  const now = new Date();
+  let year = fallbackYear ?? now.getFullYear();
+  let month = fallbackMonth ?? now.getMonth() + 1;
+
+  if (
+    Number(merged.referenceYear) > 0 &&
+    Number(merged.referenceMonth) >= 1 &&
+    Number(merged.referenceMonth) <= 12
+  ) {
+    year = Number(merged.referenceYear);
+    month = Number(merged.referenceMonth);
+  } else if (typeof merged.date === 'string') {
+    const match = merged.date.match(/^(\d{4})-(\d{1,2})-/);
+    if (match) {
+      const parsedYear = Number(match[1]);
+      const parsedMonth = Number(match[2]);
+      if (parsedYear > 0 && parsedMonth >= 1 && parsedMonth <= 12) {
+        year = parsedYear;
+        month = parsedMonth;
+      }
+    }
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const localAmount = Number(
+    conflict.localSnapshot?.amount ??
+      conflict.remoteSnapshot?.amount ??
+      conflict.baseSnapshot?.amount ??
+      0
+  );
+  const prevSnap = conflict.remoteSnapshot || conflict.baseSnapshot;
+  const prevAmount = Number(prevSnap?.amount ?? 0);
+  const prevCompleted = prevSnap?.status === 'transaction.status.completed';
+  const nextStatus = conflict.localSnapshot?.status ?? prevSnap?.status;
+  const nextCompleted = nextStatus === 'transaction.status.completed';
+
+  let requiredDelta: number;
+  if (conflict.action === 'CREATE') {
+    requiredDelta = Math.max(0, round2(localAmount));
+  } else {
+    const oldCompleted = prevCompleted ? prevAmount : 0;
+    const newCompleted = nextCompleted ? localAmount : 0;
+    const delta = round2(newCompleted - oldCompleted);
+    requiredDelta = delta > 0 ? delta : Math.max(0, round2(localAmount));
+  }
+
+  return {
+    targetEnvelopeId: String(merged.envelopeId),
+    year,
+    month,
+    requiredDelta,
+  };
+}

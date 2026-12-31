@@ -1202,7 +1202,27 @@
       "use_all_server": "Use all from Server",
       "confirm_selected": "Apply selection",
       "discard_offline": "Discard change",
-      "save_adjusted": "Save adjusted value"
+      "save_adjusted": "Save adjusted value",
+      "apply_change": "Apply change",
+      "reallocate_and_apply": "Reallocate and apply",
+      "reallocate_only": "Reallocate only",
+      "reallocate_amount": "Reallocate {{amount}}"
+    },
+    "reallocation": {
+      "title": "Reallocate balance to {{envelope}}",
+      "subtitle": "Transfer balance from another envelope to cover this transaction.",
+      "available": "Available",
+      "required": "Required",
+      "missing": "Missing {{amount}}",
+      "sufficient": "Sufficient balance",
+      "sufficient_hint": "Sufficient balance in {{envelope}}! You can apply the change now.",
+      "source_label": "Source envelope",
+      "amount_label": "Amount to reallocate",
+      "use_missing": "Use missing amount ({{amount}})",
+      "no_source_available": "No other envelope has available balance in {{period}}.",
+      "success_and_applied": "Balance reallocated and conflict resolved!",
+      "success_partial": "Balance reallocated! {{amount}} still needed.",
+      "success_only": "Balance reallocated successfully!"
     }
   }
 }

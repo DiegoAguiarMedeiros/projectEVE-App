@@ -17,10 +17,11 @@ export function useListEnvelopes() {
   });
 }
 
-export function useListEnvelopesWithAmount(year: number, month: number) {
+export function useListEnvelopesWithAmount(year: number, month: number, enabled = true) {
   return useQuery({
     queryKey: ['envelopes', 'with-amount', year, month],
     queryFn: () => apiService.listWithAmount(year, month).then((res) => res.data),
+    enabled,
   });
 }
 
