@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { useSelectedMonthYearStore } from 'src/store/useSelectedMonthYearStore';
 import { useOfflineSyncStore } from '../store/useOfflineSyncStore';
 import { OutboxOperation, SyncAction, SyncEntityType } from '../types';
 import { generateUuid } from '../utils/uuid';
@@ -86,10 +87,29 @@ function enqueueOfflineOp(
   store.enqueueOperation(op);
 }
 
+export function enqueueOfflineMutationOp(params: {
+  entityType: SyncEntityType;
+  entityId: string;
+  action: SyncAction;
+  payload: Record<string, any> | null;
+  parentEntityId?: string;
+  monthKey?: string;
+}): void {
+  enqueueOfflineOp(
+    params.entityType,
+    params.entityId,
+    params.action,
+    params.payload,
+    params.parentEntityId,
+    params.monthKey
+  );
+}
+
 /**
  * Executes a mutation online when connected and outbox is clear.
  * When offline (or if outbox already has queued ops, or on network drop),
- * applies optimistic cache updates immediately and queues in MMKV Outbox.
+ * queues in MMKV Outbox first (so outboxMonths includes the month key)
+ * and applies optimistic cache updates immediately.
  */
 export async function runOfflineFirstMutation<TResult = any>(
   opts: RunOfflineMutationOptions<TResult>
@@ -98,7 +118,6 @@ export async function runOfflineFirstMutation<TResult = any>(
   const shouldQueueDirectly = !store.isOnline || store.outbox.length > 0;
 
   if (shouldQueueDirectly) {
-    opts.optimisticUpdate();
     enqueueOfflineOp(
       opts.entityType,
       opts.entityId,
@@ -107,6 +126,7 @@ export async function runOfflineFirstMutation<TResult = any>(
       opts.parentEntityId,
       opts.monthKey
     );
+    opts.optimisticUpdate();
     return { offline: true };
   }
 
@@ -116,7 +136,6 @@ export async function runOfflineFirstMutation<TResult = any>(
   } catch (err) {
     if (isNetworkError(err)) {
       useOfflineSyncStore.getState().setOnline(false);
-      opts.optimisticUpdate();
       enqueueOfflineOp(
         opts.entityType,
         opts.entityId,
@@ -125,6 +144,7 @@ export async function runOfflineFirstMutation<TResult = any>(
         opts.parentEntityId,
         opts.monthKey
       );
+      opts.optimisticUpdate();
       return { offline: true };
     }
     throw err;
@@ -297,6 +317,7 @@ export function insertTransactionOptimistic(
 
   const txYear = Number(tx.referenceYear);
   const txMonth = Number(tx.referenceMonth);
+  let insertedIntoEnvelope = false;
 
   for (const q of envQueries) {
     const prev = q.state.data as { data?: any[]; totalItems?: number } | undefined;
@@ -330,12 +351,22 @@ export function insertTransactionOptimistic(
       (!txYear || qYear === txYear) &&
       (!txMonth || qMonth === txMonth)
     ) {
+      insertedIntoEnvelope = true;
       queryClient.setQueryData(q.queryKey, {
         ...prev,
         data: [tx, ...prev.data],
         totalItems: (prev.totalItems ?? prev.data.length) + 1,
       });
     }
+  }
+
+  if (!insertedIntoEnvelope && tx.envelopeId && txYear && txMonth) {
+    queryClient.setQueryData(['transactions', tx.envelopeId, txYear, txMonth], {
+      data: [tx],
+      totalItems: 1,
+      totalPages: 1,
+      currentPage: 0,
+    });
   }
 
   // Update cards summary if credit card transaction
@@ -369,4 +400,303 @@ export function insertTransactionOptimistic(
   }
 
   persistUpdatedQueries(queryClient, 'transactions');
+}
+
+function distributeCentsByPercentages(
+  totalCents: number,
+  targets: Array<{ id: string; percentage: number }>
+): Map<string, number> {
+  const result = new Map<string, number>();
+  if (totalCents <= 0 || targets.length === 0) return result;
+
+  const positiveTargets = targets.filter((t) => t.percentage > 0);
+  if (positiveTargets.length === 0) return result;
+
+  const rawAllocations = positiveTargets.map((t, index) => {
+    const exact = (totalCents * t.percentage) / 100;
+    const floored = Math.floor(exact);
+    return {
+      id: t.id,
+      index,
+      floored,
+      remainder: exact - floored,
+    };
+  });
+
+  let remainder = totalCents - rawAllocations.reduce((sum, a) => sum + a.floored, 0);
+  const sorted = [...rawAllocations].sort((a, b) => {
+    if (b.remainder !== a.remainder) return b.remainder - a.remainder;
+    return a.index - b.index;
+  });
+
+  for (let i = 0; i < sorted.length && remainder > 0; i++) {
+    sorted[i].floored += 1;
+    remainder -= 1;
+  }
+
+  for (const a of sorted) {
+    if (a.floored > 0) {
+      result.set(a.id, a.floored);
+    }
+  }
+  return result;
+}
+
+export function applyProcessedIncomeOptimistic(
+  queryClient: QueryClient,
+  items: Array<
+    Record<string, any> & {
+      id: string;
+      year: number | string;
+      month: number | string;
+      totalIncomeProcessed: number | string;
+      isSplitted?: boolean;
+      envelopeId?: string;
+    }
+  >
+): void {
+  if (!Array.isArray(items) || items.length === 0) return;
+
+  const byMonth = new Map<string, { year: number; month: number; items: typeof items }>();
+  for (const item of items) {
+    const y = Number(item.year);
+    const m = Number(item.month);
+    if (!Number.isInteger(y) || y < 1970 || !Number.isInteger(m) || m < 1 || m > 12) {
+      continue;
+    }
+    const key = formatMonthKey(y, m);
+    const group = byMonth.get(key) ?? { year: y, month: m, items: [] };
+    group.items.push(item);
+    byMonth.set(key, group);
+  }
+
+  if (byMonth.size === 0) return;
+
+  const monthsQueryKey = ['processed-incomes', 'months'];
+  const prevMonths =
+    (queryClient.getQueryData<Record<number, number[]>>(monthsQueryKey) ?? {});
+  const nextMonths: Record<number, number[]> = { ...prevMonths };
+
+  const selectedState = useSelectedMonthYearStore.getState();
+
+  for (const { year, month, items: monthItems } of byMonth.values()) {
+    // 1. Update ['processed-incomes', 'months']
+    const existingForYear = Array.isArray(nextMonths[year]) ? [...nextMonths[year]] : [];
+    if (!existingForYear.includes(month)) {
+      existingForYear.push(month);
+      existingForYear.sort((a, b) => a - b);
+    }
+    nextMonths[year] = existingForYear;
+
+    if (selectedState.year === year && selectedState.month === month) {
+      selectedState.setHasMonthProcessed(true);
+    }
+
+    // 2. Ensure & update ['processed-incomes', year, month]
+    const listKey = ['processed-incomes', year, month];
+    const prevList = queryClient.getQueryData<{
+      data: any[];
+      totalItems?: number;
+      totalPages?: number;
+      currentPage?: number;
+    }>(listKey);
+    const nextData = Array.isArray(prevList?.data) ? [...prevList.data] : [];
+    for (const item of monthItems) {
+      const idx = nextData.findIndex((row) => row.id === item.id);
+      if (idx >= 0) {
+        nextData[idx] = { ...nextData[idx], ...item };
+      } else {
+        nextData.unshift(item);
+      }
+    }
+    queryClient.setQueryData(listKey, {
+      data: nextData,
+      totalItems: Math.max(prevList?.totalItems ?? 0, nextData.length),
+      totalPages: nextData.length > 0 ? Math.max(prevList?.totalPages ?? 1, 1) : 0,
+      currentPage: prevList?.currentPage ?? 0,
+    });
+
+    // 3. Update ['processed-incomes-total', year, month]
+    const totalKey = ['processed-incomes-total', year, month];
+    const prevTotalObj = queryClient.getQueryData<{ total?: number }>(totalKey);
+    const addedIncomeCents = monthItems.reduce(
+      (sum, it) => sum + Math.round(Number(it.totalIncomeProcessed ?? 0) * 100),
+      0
+    );
+    queryClient.setQueryData(totalKey, {
+      total: Number((((prevTotalObj?.total ?? 0) * 100 + addedIncomeCents) / 100).toFixed(2)),
+    });
+
+    // 4. Seed & allocate ['envelopes', 'with-amount', year, month]
+    const envWithAmountKey = ['envelopes', 'with-amount', year, month];
+    const existingMonthlyEnvs = queryClient.getQueryData<any[]>(envWithAmountKey);
+    const baseEnvs = queryClient.getQueryData<any[]>(['envelopes']) ?? [];
+    const workingEnvs: any[] =
+      Array.isArray(existingMonthlyEnvs) && existingMonthlyEnvs.length > 0
+        ? existingMonthlyEnvs.map((e) => ({ ...e }))
+        : baseEnvs.map((e) => ({
+            ...e,
+            amount: 0,
+            used: 0,
+          }));
+
+    const allocatedCentsByEnv = new Map<string, number>();
+    const fixedGrantedCentsByEnv = new Map<string, number>();
+
+    const addAlloc = (envId: string, cents: number) => {
+      if (cents <= 0) return;
+      allocatedCentsByEnv.set(envId, (allocatedCentsByEnv.get(envId) ?? 0) + cents);
+    };
+
+    for (const item of monthItems) {
+      const itemCents = Math.round(Number(item.totalIncomeProcessed ?? 0) * 100);
+      if (itemCents <= 0) continue;
+
+      if (item.isSplitted === false && item.envelopeId) {
+        addAlloc(String(item.envelopeId), itemCents);
+        continue;
+      }
+
+      if (workingEnvs.length === 0) continue;
+
+      const otherEnvelopes = workingEnvs.filter((e) => e.name !== 'debts');
+      let availableCents = itemCents;
+
+      // Fixed envelopes (mirroring backend Create.ts)
+      const fixedEnvelopes = otherEnvelopes.filter(
+        (e) => e.allocationType === 'fixed' && Number(e.fixedAmount ?? 0) > 0
+      );
+      for (const fixedEnv of fixedEnvelopes) {
+        if (availableCents <= 0) break;
+        const targetCents = Math.round(Number(fixedEnv.fixedAmount) * 100);
+        const alreadyGranted = fixedGrantedCentsByEnv.get(fixedEnv.id) ?? 0;
+        const remainingNeeded = Math.max(0, targetCents - alreadyGranted);
+        const grant = Math.min(availableCents, remainingNeeded);
+        if (grant > 0) {
+          fixedGrantedCentsByEnv.set(fixedEnv.id, alreadyGranted + grant);
+          addAlloc(fixedEnv.id, grant);
+          availableCents = Math.max(0, availableCents - grant);
+        }
+      }
+
+      // Percentage distribution with unallocated remainder routed to goals
+      const totalAllocatedPercentage = workingEnvs.reduce((sum, e) => {
+        if (e.name !== 'debts' && e.allocationType === 'fixed') return sum;
+        return sum + Number(e.percentage ?? 0);
+      }, 0);
+      const unallocatedPercentage = Math.max(0, 100 - totalAllocatedPercentage);
+
+      const percentageTargets = otherEnvelopes
+        .filter((e) => e.allocationType !== 'fixed' || e.name === 'goals')
+        .map((e) => {
+          const basePct = e.allocationType === 'fixed' ? 0 : Number(e.percentage ?? 0);
+          const effectivePct =
+            e.name === 'goals' && unallocatedPercentage > 0
+              ? basePct + unallocatedPercentage
+              : basePct;
+          return {
+            id: String(e.id),
+            percentage: effectivePct,
+          };
+        });
+
+      const pctMap = distributeCentsByPercentages(availableCents, percentageTargets);
+      for (const [envId, cents] of pctMap.entries()) {
+        addAlloc(envId, cents);
+      }
+    }
+
+    const updatedEnvs = workingEnvs.map((env) => {
+      const addCents = allocatedCentsByEnv.get(String(env.id)) ?? 0;
+      if (addCents === 0) return env;
+      const nextCents = Math.round(Number(env.amount ?? 0) * 100) + addCents;
+      return {
+        ...env,
+        amount: Number((nextCents / 100).toFixed(2)),
+      };
+    });
+
+    if (updatedEnvs.length > 0) {
+      queryClient.setQueryData(envWithAmountKey, updatedEnvs);
+    }
+
+    // 5. Seed empty transaction lists and upcoming-pending so EnvelopesScreen works offline
+    for (const env of updatedEnvs) {
+      const txKey = ['transactions', env.id, year, month];
+      if (queryClient.getQueryData(txKey) === undefined) {
+        queryClient.setQueryData(txKey, {
+          data: [],
+          totalItems: 0,
+          totalPages: 0,
+          currentPage: 0,
+        });
+      }
+    }
+    const upcomingKey = ['upcoming-pending', year, month];
+    if (queryClient.getQueryData(upcomingKey) === undefined) {
+      queryClient.setQueryData(upcomingKey, {
+        data: [],
+        totalItems: 0,
+        totalPages: 0,
+        currentPage: 0,
+      });
+    }
+
+    // 6. Update Dashboard overview cards & donut chart
+    const goalsEnv = updatedEnvs.find((e) => e.name === 'goals');
+    const addedGoalsCents = goalsEnv
+      ? allocatedCentsByEnv.get(String(goalsEnv.id)) ?? 0
+      : 0;
+    const overviewKey = ['graph-analytics-envelopes-month-overview', year, month];
+    const prevOverview = queryClient.getQueryData<
+      Array<{ title: string; total: number; icon: string; color: string }>
+    >(overviewKey);
+
+    const prevIncomes =
+      prevOverview?.find((c) => c.title === 'incomes')?.total ?? 0;
+    const prevGoals = prevOverview?.find((c) => c.title === 'goals')?.total ?? 0;
+    const prevExpenses =
+      prevOverview?.find((c) => c.title === 'expenses')?.total ?? 0;
+
+    const nextIncomes = Number(
+      ((Math.round(prevIncomes * 100) + addedIncomeCents) / 100).toFixed(2)
+    );
+    const nextGoals = Number(
+      ((Math.round(prevGoals * 100) + addedGoalsCents) / 100).toFixed(2)
+    );
+    const nextBalance = Number((nextIncomes - prevExpenses - nextGoals).toFixed(2));
+
+    queryClient.setQueryData(overviewKey, [
+      { title: 'incomes', total: nextIncomes, icon: 'CallMadeIcon', color: 'primary' },
+      { title: 'goals', total: nextGoals, icon: 'SavingsIcon', color: 'info' },
+      { title: 'expenses', total: prevExpenses, icon: 'SouthEastIcon', color: 'error' },
+      { title: 'balance', total: nextBalance, icon: 'AttachMoneyIcon', color: 'success' },
+    ]);
+
+    if (updatedEnvs.length > 0) {
+      const currentEnvelopesKey = ['graph-analytics-current-envelopes', year, month];
+      queryClient.setQueryData(currentEnvelopesKey, {
+        labels: updatedEnvs.map((e) => e.name),
+        colors: updatedEnvs.map((e) => e.color || '#1877F2'),
+        values: updatedEnvs.map((e) => Number(e.amount ?? 0)),
+        subValues: updatedEnvs.map((e) => {
+          const amt = Number(e.amount ?? 0);
+          const used = Number(e.used ?? 0);
+          const total = amt + used;
+          return total > 0 ? Math.round((used / total) * 100) : 0;
+        }),
+        pureValues: updatedEnvs.map((e) => Number(e.amount ?? 0)),
+      });
+    }
+  }
+
+  queryClient.setQueryData(monthsQueryKey, nextMonths);
+
+  persistUpdatedQueries(queryClient, 'processed-incomes');
+  persistUpdatedQueries(queryClient, 'processed-incomes-total');
+  persistUpdatedQueries(queryClient, 'envelopes');
+  persistUpdatedQueries(queryClient, 'transactions');
+  persistUpdatedQueries(queryClient, 'upcoming-pending');
+  persistUpdatedQueries(queryClient, 'graph-analytics-envelopes-month-overview');
+  persistUpdatedQueries(queryClient, 'graph-analytics-current-envelopes');
 }
